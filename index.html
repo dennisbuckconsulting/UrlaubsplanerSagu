@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Urlaubsplaner</title>
+<meta name="claude:search" content="Ein Online-Urlaubsplaner für Teams: Mitarbeitende stellen Urlaubsanträge, sehen ihr Urlaubskonto und den Teamkalender, die Chefin oder der Chef genehmigt, lehnt ab oder storniert Anträge. Dunkelblaue Kopfleiste, weiße Karten und ein farbiges Abwesenheitsraster nach Monat und Jahr mit Feiertagen je Bundesland. Ähnlich wie Abwesenheitsplaner und Urlaubsverwaltungs-Software.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhiges, zügiges Büro-Werkzeug – klare Zahlen, wenig Worte
+   IDEA: die Abwesenheitstafel an der Bürowand: Namen links, Tage als Kästchen
+   PICTURE: das farbige Teamraster und der große Resturlaubs-Zähler
+   COLOUR/TYPE: Oxford-Blau-Band, weiße Tafeln, Magenta für Handlungsbedarf; Red Hat Display + Red Hat Text
+   LAYOUT: Kopfband mit Person und Reitern, darunter Arbeitsfläche in Karten, stapelt unter 900px */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f7,#070f26);--card:light-dark(#fff,#0f1b3d);--ink:light-dark(#0b1f4b,#e8ecf7);--mut:light-dark(#5b6785,#9aa6c4);
+--line:light-dark(#dde2ee,#22305a);--navy:#0b1f4b;--acc:#e0115f;--accw:light-dark(#fde7ef,#3a1027);
+--we:light-dark(#e9ecf3,#16224a);--hol:light-dark(#fbe3ec,#3a1631);--ok:light-dark(#11804a,#4ade80);--okw:light-dark(#e1f4ea,#0f3324);
+--bad:light-dark(#b42318,#f87171);--badw:light-dark(#fde4e1,#3b1414);--warn:light-dark(#a15c00,#fbbf24);--warnw:light-dark(#fff2d6,#3a2a08);
+--t-urlaub:#2f6fed;--t-sonder:#7c4dde;--t-gleit:#0e9f9a;--t-home:#e8a317;--t-schule:#64748b;--t-krank:#c2410c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:20px;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{background:var(--navy);color:#fff;padding:14px max(4vw,16px);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;gap:10px;align-items:center;font:700 22px "Red Hat Display",sans-serif}
+.logo{background:#fff;border-radius:8px;padding:5px 10px;display:inline-flex;line-height:0;flex:none}.logo img{height:34px;width:auto;flex:none}
+@media(max-width:600px){.logo img{height:26px}}
+.hero .logo{padding:8px 14px;margin-bottom:20px}.hero .logo img{height:52px}
+.who{margin-left:auto;text-align:right;font-size:14px;line-height:1.3}.who b{display:block;font-size:16px}
+#sync{font-size:13px;color:#b9c4e4;width:100%;text-align:right}
+.top .ghost{border:1px solid #ffffff55;background:none;color:#fff}
+.tabs{background:var(--navy);padding:0 max(4vw,16px);display:flex;gap:4px;overflow-x:auto}
+.tabs button{border:0;background:none;color:#c9d2ec;padding:12px 16px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap;min-height:44px}
+.tabs button.on{background:var(--bg);color:var(--ink);font-weight:600}
+.badge{background:var(--acc);color:#fff;border-radius:99px;padding:0 8px;font-size:13px;margin-left:6px}
+main{padding:24px max(4vw,16px) 48px;max-width:1400px;margin:0 auto}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.stackc{display:grid;gap:20px}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+textarea{min-height:64px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink);margin:10px 0 0;font-size:15px}.chk input{width:22px;min-height:22px}
+.btn{border:1px solid var(--line);background:var(--card);padding:9px 16px;border-radius:8px;cursor:pointer;min-height:44px;font-weight:600}
+.btn:hover{filter:brightness(.97)}.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.no{color:var(--bad);border-color:currentColor}
+.btn.sm{min-height:36px;padding:5px 12px;font-size:14px}
+:root[data-theme=dark] .btn.pri{background:#3b5bdb;border-color:#3b5bdb}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.pri{background:#3b5bdb;border-color:#3b5bdb}}
+.big{font:700 clamp(48px,8vw,72px)/1 "Red Hat Display",sans-serif}
+.kv{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}.kv b{font-variant-numeric:tabular-nums}
+.meter{height:12px;border-radius:99px;background:var(--we);overflow:hidden;display:flex;margin:14px 0 4px}.meter i{display:block;height:100%}
+.mut{color:var(--mut);font-size:14px}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.p-pending,.p-storno{background:var(--accw);color:var(--acc)}.p-approved{background:var(--okw);color:var(--ok)}
+.p-rejected{background:var(--badw);color:var(--bad)}.p-cancelled,.p-withdrawn{background:var(--we);color:var(--mut)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}.chip::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:6px}
+.item+.item{margin-top:12px}
+.item .hd{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.warn{background:var(--warnw);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:14px}
+.okb{background:var(--okw);color:var(--ok);border-radius:8px;padding:8px 12px;font-size:14px}
+.err{background:var(--badw);color:var(--bad);border-radius:8px;padding:8px 12px;font-size:14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+.tbl th,.tbl td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:middle}
+.tbl th{font-size:13px;color:var(--mut);font-weight:600}.tbl td.n,.tbl th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl input{min-height:36px;padding:4px 8px;width:72px;text-align:right}.tbl input.txt{width:100%;min-width:130px;text-align:left}
+.cal{border-collapse:separate;border-spacing:2px;width:auto}
+.cal th{font-size:11px;font-weight:500;color:var(--mut);text-align:center;min-width:28px;line-height:1.15}
+.cal th.nm,.cal td.nm{text-align:left;min-width:150px;font-size:14px;padding-right:8px;white-space:nowrap;position:sticky;left:0;background:var(--card);z-index:1}
+.cal td{height:30px;min-width:28px;border-radius:5px;text-align:center;font-size:12px;font-weight:700;color:#fff;background:light-dark(#f6f8fc,#132048)}
+.cal td.nm{color:var(--ink);font-weight:500}.cal td.we{background:var(--we)}.cal td.hol{background:var(--hol)}.cal th.td{color:var(--acc);font-weight:700}.cal td.tdc{box-shadow:inset 0 0 0 2px var(--acc)}
+.cal td.nx{background:none}
+.cal td.a{background:var(--c)}
+.cal td.pend{background:repeating-linear-gradient(135deg,var(--c) 0 5px,color-mix(in srgb,var(--c) 45%,transparent) 5px 10px)}
+.cal td.half{background:linear-gradient(135deg,var(--c) 50%,light-dark(#f6f8fc,#132048) 50%)}
+.cal tr.sum td{background:none;color:var(--mut);font-weight:500}.cal tr.sum td.hi{color:var(--acc);font-weight:700}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 0}
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.ctrl h2{margin:0 auto 0 0}.ctrl select{width:auto}
+.people{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.person{display:flex;gap:12px;align-items:center;text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;min-height:64px}
+.person:hover{border-color:var(--navy)}.person small{display:block;color:var(--mut)}.person[disabled]{opacity:.5;cursor:not-allowed}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none;background:var(--c)}
+.hero{background:var(--navy);color:#fff;padding:clamp(28px,5vw,56px) max(4vw,16px)}
+.hero h1{font-size:clamp(32px,5vw,48px)}.hero p{color:#c9d2ec;max-width:60ch}
+#modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:16px;z-index:9}
+#modal.on{display:grid}#modal .card{max-width:520px;width:100%}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:10;box-shadow:0 6px 24px #0005}
+#toast.on{display:flex}#toast button{background:none;border:1px solid #fff8;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){.item,.card{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+@media(max-width:600px){.tbl.stack thead{display:none}.tbl.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.tbl.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.tbl.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-size:13px}.tbl.stack td:empty{display:none}.who{margin-left:0;text-align:left}#sync{text-align:left}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<script src="supabase-config.js"></script>
+<div id="app"><div class="hero"><h1>Urlaubsplaner</h1><p>Wird geladen …</p></div></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="card" id="mbox"></div></div>
+<div id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>Rückgängig</button></div>
+<script>
+{
+const BASE=2026;
+const LANDS={BW:'Baden-Württemberg',BY:'Bayern',BE:'Berlin',BB:'Brandenburg',HB:'Bremen',HH:'Hamburg',HE:'Hessen',MV:'Mecklenburg-Vorpommern',NI:'Niedersachsen',NW:'Nordrhein-Westfalen',RP:'Rheinland-Pfalz',SL:'Saarland',SN:'Sachsen',ST:'Sachsen-Anhalt',SH:'Schleswig-Holstein',TH:'Thüringen'};
+const TYPES={urlaub:{l:'Urlaub',k:'U',c:'var(--t-urlaub)'},sonder:{l:'Sonderurlaub',k:'S',c:'var(--t-sonder)'},gleit:{l:'Überstundenabbau',k:'Ü',c:'var(--t-gleit)'},home:{l:'Homeoffice',k:'H',c:'var(--t-home)'},schule:{l:'Berufsschule',k:'B',c:'var(--t-schule)'},krank:{l:'Krankheit',k:'K',c:'var(--t-krank)',boss:1},abwesend:{l:'Abwesend',k:'A',c:'#8a94ad',boss:1,hidden:1}};
+const ST={pending:'Offen',approved:'Genehmigt',rejected:'Abgelehnt',storno:'Storno beantragt',cancelled:'Storniert',withdrawn:'Zurückgezogen'};
+const ACTIVE=['approved','storno','pending'];
+const DEPTC={'Geschäftsführung':'#0b1f4b','Vertrieb':'#2f6fed','Technik':'#0e9f9a','Verwaltung':'#7c4dde','Lager':'#c2410c'};
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const LOGO='<span class="logo"><img src="logo.png" alt="SAGUSTU International"></span>';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=s=>{const d=parse(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
+const range=r=>r.start===r.end?fmt(r.start)+(r.halfStart||r.halfEnd?' (½ Tag)':''):fmt(r.start)+' – '+fmt(r.end);
+const num=n=>String(Math.round(n*10)/10).replace('.',',');
+const TODAY=iso(new Date());
+const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+
+/* ---------- Daten ---------- */
+const S={emps:{},reqs:{},set:{}};
+let db=null,demo=false,canBoss=false,loaded=false,deferred=false;
+const V={me:ls.get('up.me'),tab:null,year:new Date().getFullYear(),cal:TODAY.slice(0,7),dept:'',yEmp:null,hist:'',q:''};
+const D={type:'urlaub',start:'',end:'',hs:false,he:false,sub:'',note:'',emp:'',btype:'krank',bstart:'',bend:'',bnote:''};
+const COL={employees:'emps',requests:'reqs',settings:'set'};
+const land=()=>S.set.main?.land||'NW';
+const emps=()=>Object.values(S.emps).sort((a,b)=>(a.role==='boss')-(b.role==='boss')||a.dept.localeCompare(b.dept)||a.name.localeCompare(b.name));
+const staff=()=>emps().filter(e=>e.role!=='boss');
+const nm=id=>S.emps[id]?.name||'Unbekannt';
+const uid=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* Supabase: Spaltennamen ↔ App-Felder */
+let sb=null;
+const toRow=(col,o)=>col==='requests'?{id:o.id,emp:o.emp,type:o.type,start_date:o.start,end_date:o.end,half_start:!!o.halfStart,half_end:!!o.halfEnd,sub:o.sub||'',note:o.note||'',status:o.status,reply:o.reply||'',created:o.created||new Date().toISOString(),decided:o.decided||null,decided_by:o.by||null}
+  :col==='employees'?{id:o.id,name:o.name,dept:o.dept,role:o.role||'employee',ent:+o.ent||0,carry:+o.carry||0,email:o.email||null}:{id:o.id,land:o.land};
+const fromReq=r=>({id:r.id,emp:r.emp,type:r.type,start:r.start_date,end:r.end_date,halfStart:r.half_start,halfEnd:r.half_end,sub:r.sub,note:r.note,status:r.status,reply:r.reply,created:r.created,decided:r.decided,by:r.decided_by});
+let rlT,session=null,myId=null;
+async function sbLoad(){
+  if(!session){S.emps={};S.reqs={};S.set={};myId=null;canBoss=false;V.me=null;loaded=true;render();return true}
+  const[me,boss,e,r,s]=await Promise.all([sb.rpc('my_emp_id'),sb.rpc('is_boss'),sb.from('employees').select('*'),sb.rpc('team_requests'),sb.from('settings').select('*')]);
+  const err=me.error||boss.error||e.error||r.error||s.error;if(err){loaded=true;render();const x=$('#sync');if(x)x.textContent='Supabase-Fehler: '+err.message;return false}
+  myId=me.data||null;canBoss=boss.data===true;
+  S.emps=Object.fromEntries(e.data.map(x=>[x.id,{...x,ent:+x.ent,carry:+x.carry}]));
+  S.reqs=Object.fromEntries(r.data.map(x=>[x.id,fromReq(x)]));
+  S.set=Object.fromEntries(s.data.map(x=>[x.id,x]));
+  V.me=myId||(canBoss?Object.values(S.emps).find(x=>x.role==='boss')?.id||null:null);
+  loaded=true;render();return true;
+}
+function renderSbLogin(){
+  const m=V.auth||'login',T={login:['Anmelden','Melde dich mit deiner Firmen-E-Mail-Adresse an.','Anmelden'],signup:['Konto anlegen','Nutze die E-Mail-Adresse, die dein Chef für dich hinterlegt hat.','Konto anlegen'],reset:['Passwort vergessen','Wir schicken dir einen Link, mit dem du ein neues Passwort setzt.','Link senden']}[m];
+  $('#app').innerHTML=`<div class="hero">${LOGO}<h1>Urlaubsplaner</h1><p>${T[1]}</p></div>
+  <main><form class="card" id="fAuth" style="max-width:440px"><h2>${T[0]}</h2>
+   <label for="am">E-Mail</label><input id="am" type="email" autocomplete="username" required value="${esc(V.authMail||'')}">
+   ${m!=='reset'?`<label for="ap">Passwort${m==='signup'?' (mind. 8 Zeichen)':''}</label><input id="ap" type="password" autocomplete="${m==='signup'?'new-password':'current-password'}" required>`:''}
+   ${m==='signup'?'<label for="ap2">Passwort wiederholen</label><input id="ap2" type="password" autocomplete="new-password" required>':''}
+   <div id="aerr">${V.authMsg||''}</div><div style="margin-top:14px"><button class="btn pri" type="submit">${T[2]}</button></div>
+   <p class="mut" style="margin:16px 0 0">${m==='login'?'<a href="#" data-auth="signup">Erstes Mal hier? Konto anlegen</a> · <a href="#" data-auth="reset">Passwort vergessen?</a>':'<a href="#" data-auth="login">Zurück zur Anmeldung</a>'}</p></form></main>`;
+}
+function renderNoEmp(){
+  $('#app').innerHTML=`<div class="hero">${LOGO}<h1>Fast geschafft</h1><p>Dein Konto ${esc(session?.user?.email||'')} ist angemeldet, aber noch keinem Mitarbeiter zugeordnet.</p></div>
+  <main><div class="card" style="max-width:560px"><h2>Was jetzt?</h2><p>Bitte deinen Chef, deine E-Mail-Adresse im Urlaubsplaner unter „Mitarbeiter“ bei deinem Namen einzutragen. Danach hier neu laden.</p><div class="acts"><button class="btn pri" data-act="reload">Neu laden</button><button class="btn" data-act="logout">Abmelden</button></div></div></main>`;
+}
+function askNewPassword(){
+  modal(`<h2>Neues Passwort festlegen</h2><form id="fNewPw"><label for="np1">Neues Passwort (mind. 8 Zeichen)</label><input id="np1" type="password" autocomplete="new-password" required><label for="np2">Wiederholen</label><input id="np2" type="password" autocomplete="new-password" required><div id="nperr"></div><div class="acts" style="margin-top:14px"><button class="btn pri" type="submit">Speichern</button></div></form>`,null);
+}
+const sbReload=()=>{clearTimeout(rlT);rlT=setTimeout(sbLoad,150)};
+async function put(col,o){
+  if(demo){S[COL[col]][o.id]=o;render();return true}
+  if(sb){const row=toRow(col,o),q=S[COL[col]][o.id]?sb.from(col).update(row).eq('id',o.id):sb.from(col).insert(row);
+    const{error}=await q;if(error){toast('Speichern fehlgeschlagen: '+error.message);return false}S[COL[col]][o.id]=o;render();sbReload();return true}
+  try{await db.doc(col+'/'+o.id).set(o);return true}catch(e){toast('Speichern fehlgeschlagen: '+(e?.message||e));return false}
+}
+async function del(col,id){
+  if(demo){delete S[COL[col]][id];render();return}
+  if(sb){const{error}=await sb.from(col).delete().eq('id',id);if(error)toast('Löschen fehlgeschlagen: '+error.message);else{delete S[COL[col]][id];render()}return}
+  try{await db.doc(col+'/'+id).delete()}catch(e){toast('Löschen fehlgeschlagen: '+(e?.message||e))}
+}
+
+/* ---------- Feiertage ---------- */
+const hc={};
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),x=h+l-7*m+114;return new Date(y,Math.floor(x/31)-1,x%31+1)}
+function holidays(y,L=land()){
+  const key=y+L;if(hc[key])return hc[key];
+  const H={},E=easter(y),o=n=>{const d=new Date(E);d.setDate(d.getDate()+n);return d};
+  const add=(d,n,only)=>{if(!only||only.includes(L))H[typeof d==='string'?y+'-'+d:iso(d)]=n};
+  add('01-01','Neujahr');add('01-06','Heilige Drei Könige',['BW','BY','ST']);add('03-08','Frauentag',['BE','MV']);
+  add(o(-2),'Karfreitag');add(o(1),'Ostermontag');add('05-01','Tag der Arbeit');add(o(39),'Christi Himmelfahrt');add(o(50),'Pfingstmontag');
+  add(o(60),'Fronleichnam',['BW','BY','HE','NW','RP','SL']);add('08-15','Mariä Himmelfahrt',['SL']);add('09-20','Weltkindertag',['TH']);
+  add('10-03','Tag der Deutschen Einheit');add('10-31','Reformationstag',['BB','MV','SN','ST','TH','HB','HH','NI','SH']);
+  add('11-01','Allerheiligen',['BW','BY','NW','RP','SL']);
+  const bb=new Date(y,10,22);while(bb.getDay()!==3)bb.setDate(bb.getDate()-1);add(bb,'Buß- und Bettag',['SN']);
+  add('12-25','1. Weihnachtstag');add('12-26','2. Weihnachtstag');
+  return hc[key]=H;
+}
+const hol=s=>holidays(+s.slice(0,4))[s];
+function eachDay(a,b,fn){const d=parse(a),e=parse(b);let n=0;while(d<=e&&n++<800){fn(iso(d),d);d.setDate(d.getDate()+1)}}
+const isWork=(s,d)=>d.getDay()%6!==0&&!hol(s);
+function days(r,y){let n=0;eachDay(r.start,r.end,(s,d)=>{if(y&&d.getFullYear()!==y)return;if(!isWork(s,d))return;n+=((r.halfStart&&s===r.start)||(r.halfEnd&&s===r.end))?.5:1});return n}
+
+/* ---------- Urlaubskonto ---------- */
+function acct(e,y){
+  const rs=Object.values(S.reqs).filter(r=>r.emp===e.id&&r.type==='urlaub');
+  const sum=st=>rs.filter(r=>st.includes(r.status)).reduce((a,r)=>a+days(r,y),0);
+  const taken=sum(['approved','storno']),pend=sum(['pending']);
+  const carry=y<=BASE?(+e.carry||0):Math.max(0,acct(e,y-1).rest);
+  const ent=+e.ent||0,rest=ent+carry-taken;
+  return{ent,carry,taken,pend,rest,free:rest-pend};
+}
+function conflicts(empId,a,b,skip){
+  const dept=S.emps[empId]?.dept;
+  return Object.values(S.reqs).filter(r=>r.id!==skip&&r.emp!==empId&&ACTIVE.includes(r.status)&&r.type!=='home'&&r.start<=b&&r.end>=a&&S.emps[r.emp]?.dept===dept);
+}
+const conflictHtml=cs=>cs.length?`<div class="warn">Gleichzeitig abwesend in der Abteilung: ${cs.map(r=>esc(nm(r.emp))+' ('+esc(range(r))+(r.status==='pending'?', offen':'')+')').join(', ')}</div>`:'';
+
+/* ---------- UI-Helfer ---------- */
+let tTimer,undoFn=null;
+function toast(msg,undo){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').hidden=!undo;$('#toast').classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>$('#toast').classList.remove('on'),undo?7000:3500)}
+let mOk=null;
+function modal(html,ok){$('#mbox').innerHTML=html;mOk=ok;$('#modal').classList.add('on');$('#mbox').querySelector('textarea,input,button')?.focus()}
+function closeModal(){$('#modal').classList.remove('on');mOk=null}
+const initials=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
+const avatar=e=>`<span class="av" style="--c:${DEPTC[e.dept]||'#5b6785'}">${esc(initials(e.name))}</span>`;
+const chip=t=>`<span class="chip" style="--c:${TYPES[t]?.c||'#888'}">${esc(TYPES[t]?.l||t)}</span>`;
+const pill=s=>`<span class="pill p-${esc(s)}">${esc(ST[s]||s)}</span>`;
+const yearSel=()=>`<select data-v="year" aria-label="Jahr">${[BASE-1,BASE,BASE+1,BASE+2].map(y=>`<option ${y===V.year?'selected':''}>${y}</option>`).join('')}</select>`;
+
+/* ---------- Render ---------- */
+function render(){
+  const a=document.activeElement;
+  if(a&&a.closest('main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox'){deferred=true;return}
+  deferred=false;
+  const me=S.emps[V.me];
+  if(!loaded){$('#app').innerHTML=`<div class="hero"><h1>Urlaubsplaner</h1><p id="sync">Verbinde mit der Datenbank …</p></div>`;return}
+  if(sb&&!session)return renderSbLogin();
+  if(sb&&!me)return renderNoEmp();
+  if(!me||(me.role==='boss'&&!canBoss)){V.me=null;return renderLogin()}
+  const boss=me.role==='boss';
+  const tabs=boss?[['antraege','Anträge'],['team','Teamkalender'],['mitarbeiter','Mitarbeiter'],['jahr','Jahresübersicht'],['einst','Einstellungen']]
+                 :[['konto','Mein Urlaub'],['team','Teamkalender'],['jahr','Jahresübersicht']];
+  if(!tabs.some(t=>t[0]===V.tab))V.tab=tabs[0][0];
+  const open=Object.values(S.reqs).filter(r=>r.status==='pending'||r.status==='storno').length;
+  const body={konto:vKonto,team:vTeam,jahr:vJahr,antraege:vAntraege,mitarbeiter:vMitarbeiter,einst:vEinst}[V.tab](me);
+  $('#app').innerHTML=`<header class="top"><div class="brand">${LOGO}Urlaubsplaner</div>
+    <div class="who"><b>${esc(me.name)}</b>${boss?'Chef · Freigaben':esc(me.dept)}</div>
+    <button class="btn sm ghost" data-act="logout">${sb?'Abmelden':'Person wechseln'}</button><div id="sync">${demo?'Demo-Modus: Änderungen bleiben nur in diesem Fenster':sb?'Online · Supabase · Änderungen sind sofort für alle sichtbar':'Online · Änderungen sind sofort für alle sichtbar'}</div></header>
+    <nav class="tabs">${tabs.map(([k,l])=>`<button data-tab="${k}" class="${V.tab===k?'on':''}">${l}${k==='antraege'&&open?`<span class="badge">${open}</span>`:''}</button>`).join('')}</nav>
+    <main>${body}</main>`;
+  if(V.tab==='konto')preview();
+}
+
+function renderLogin(){
+  const list=emps();
+  $('#app').innerHTML=`<div class="hero">${LOGO}<h1>Urlaubsplaner – wer bist du?</h1><p>Wähle deinen Namen, um Urlaub zu beantragen oder – als Chef – Anträge freizugeben. ${demo?'Demo-Modus: Daten bleiben nur in diesem Fenster.':'Alle Daten werden online gespeichert.'}</p></div>
+  <main>${list.length?'':`<div class="card"><h2>Noch keine Mitarbeitenden</h2><p class="mut">Die Datenbank ist leer. Der Inhaber der Seite kann Beispieldaten von Claude anlegen lassen.</p></div>`}
+  ${['boss','emp'].map(role=>{const ps=list.filter(e=>(e.role==='boss')===(role==='boss'));if(!ps.length)return'';
+    return `<h2 style="margin-top:8px">${role==='boss'?'Chef':'Mitarbeitende'}</h2><div class="people" style="margin-bottom:24px">${ps.map(e=>`<button class="person" data-login="${esc(e.id)}" ${role==='boss'&&!canBoss&&!sb?'disabled title="Nur für Inhaber oder Bearbeiter dieser Seite"':''}>${avatar(e)}<span><b>${esc(e.name)}</b><small>${esc(e.dept)}</small></span></button>`).join('')}</div>`}).join('')}
+  ${!canBoss?(sb?'<p class="mut">Die Chef-Ansicht ist mit E-Mail und Passwort geschützt.</p>':'<p class="mut">Die Chef-Ansicht ist nur für Inhaber und Bearbeiter dieser Seite freigeschaltet.</p>'):''}</main>`;
+}
+
+function kontoCard(e){
+  const a=acct(e,V.year),tot=a.ent+a.carry||1;
+  return `<div class="card"><div class="ctrl"><h2>Urlaubskonto</h2>${yearSel()}</div>
+  <div class="big">${num(a.free)}</div><div class="mut">verfügbare Tage ${V.year}</div>
+  <div class="meter" aria-hidden="true"><i style="width:${a.taken/tot*100}%;background:var(--t-urlaub)"></i><i style="width:${a.pend/tot*100}%;background:var(--acc)"></i></div>
+  <div class="kv"><span>Jahresanspruch</span><b>${num(a.ent)}</b></div><div class="kv"><span>Übertrag Vorjahr</span><b>${num(a.carry)}</b></div>
+  <div class="kv"><span>Genehmigt</span><b>− ${num(a.taken)}</b></div><div class="kv"><span>Beantragt (offen)</span><b>− ${num(a.pend)}</b></div>
+  <div class="kv" style="border:0"><span>Resturlaub nach Genehmigungen</span><b>${num(a.rest)}</b></div></div>`;
+}
+
+function vKonto(me){
+  const mine=Object.values(S.reqs).filter(r=>r.emp===me.id).sort((a,b)=>b.start.localeCompare(a.start));
+  const colleagues=staff().filter(e=>e.id!==me.id);
+  const next=Object.entries({...holidays(+TODAY.slice(0,4)),...holidays(+TODAY.slice(0,4)+1)}).filter(([d])=>d>=TODAY).sort().slice(0,4);
+  return `<div class="grid"><div class="stackc">${kontoCard(me)}
+  <form class="card" id="fReq"><h2>Urlaub beantragen</h2>
+    <label for="ftype">Art der Abwesenheit</label><select id="ftype" data-d="type">${Object.entries(TYPES).filter(([,t])=>!t.boss).map(([k,t])=>`<option value="${k}" ${D.type===k?'selected':''}>${t.l}</option>`).join('')}</select>
+    <div class="row"><div><label for="fs">Von</label><input type="date" id="fs" data-d="start" value="${esc(D.start)}" required></div><div><label for="fe">Bis</label><input type="date" id="fe" data-d="end" value="${esc(D.end)}" required></div></div>
+    <label class="chk"><input type="checkbox" data-d="hs" ${D.hs?'checked':''}> Erster Tag nur halb</label>
+    <label class="chk"><input type="checkbox" data-d="he" ${D.he?'checked':''}> Letzter Tag nur halb</label>
+    <label for="fsub">Vertretung</label><select id="fsub" data-d="sub"><option value="">– keine –</option>${colleagues.map(e=>`<option value="${esc(e.id)}" ${D.sub===e.id?'selected':''}>${esc(e.name)} (${esc(e.dept)})</option>`).join('')}</select>
+    <label for="fn">Bemerkung</label><textarea id="fn" data-d="note" placeholder="optional">${esc(D.note)}</textarea>
+    <div id="prev" style="margin:12px 0"></div><button class="btn pri" type="submit">Antrag einreichen</button></form>
+  </div><div class="stackc"><div class="card"><h2>Meine Anträge</h2>${mine.length?mine.map(r=>reqItem(r,false)).join(''):'<p class="mut">Noch keine Anträge. Links kannst du deinen ersten Urlaub beantragen.</p>'}</div>
+  <div class="card"><h2>Nächste Feiertage · ${esc(LANDS[land()])}</h2>${next.map(([d,n])=>`<div class="kv"><span>${esc(n)}</span><b>${WD[parse(d).getDay()]}, ${fmt(d)}</b></div>`).join('')}</div></div></div>`;
+}
+
+function reqItem(r,boss){
+  const e=S.emps[r.emp],d=days(r);
+  let acts='';
+  if(boss&&(r.status==='pending'||r.status==='storno'))acts=`<button class="btn ok sm" data-act="approve" data-id="${esc(r.id)}">${r.status==='storno'?'Stornierung genehmigen':'Genehmigen'}</button><button class="btn no sm" data-act="reject" data-id="${esc(r.id)}">Ablehnen</button>`;
+  if(!boss&&r.status==='pending')acts=`<button class="btn sm" data-act="withdraw" data-id="${esc(r.id)}">Zurückziehen</button>`;
+  if(!boss&&r.status==='approved'&&r.end>=TODAY)acts=`<button class="btn sm" data-act="storno" data-id="${esc(r.id)}">Stornierung beantragen</button>`;
+  let extra='';
+  if(boss&&e&&r.type==='urlaub'&&r.status==='pending'){const y=+r.start.slice(0,4),a=acct(e,y),after=a.rest-days(r,y);extra=`<div class="${after<0?'err':'mut'}">Resturlaub ${y}: ${num(a.rest)} Tage → nach Genehmigung ${num(after)}</div>`}
+  if(boss&&r.status==='pending')extra+=conflictHtml(conflicts(r.emp,r.start,r.end,r.id));
+  return `<div class="item"><div class="hd"><span>${boss?`<b>${esc(nm(r.emp))}</b> · <span class="mut">${esc(e?.dept||'')}</span><br>`:''}${chip(r.type)} · ${esc(range(r))}</span>${pill(r.status)}</div>
+  <div class="mut">${num(d)} Arbeitstag${d===1?'':'e'}${r.sub?' · Vertretung: '+esc(nm(r.sub)):''}${r.created?' · eingereicht am '+fmt(r.created.slice(0,10)):''}</div>
+  ${r.note?`<div>„${esc(r.note)}“</div>`:''}${r.reply?`<div class="mut"><b>Antwort Chef:</b> ${esc(r.reply)}</div>`:''}${extra}${acts?`<div class="acts">${acts}</div>`:''}</div>`;
+}
+
+function preview(){
+  const p=$('#prev');if(!p)return;const me=S.emps[V.me];
+  if(!D.start||!D.end){p.innerHTML='<p class="mut">Zeitraum wählen – Arbeitstage, Feiertage und Kollisionen werden sofort berechnet.</p>';return}
+  if(D.end<D.start){p.innerHTML='<div class="err">Das Enddatum liegt vor dem Startdatum.</div>';return}
+  const r={start:D.start,end:D.end,halfStart:D.hs,halfEnd:D.he},n=days(r);
+  const hs=[];eachDay(D.start,D.end,s=>{if(hol(s))hs.push(hol(s))});
+  let h=`<div class="okb">${num(n)} Arbeitstag${n===1?'':'e'}${hs.length?' · Feiertage abgezogen: '+esc(hs.join(', ')):''}</div>`;
+  if(D.type==='urlaub'){const y=+D.start.slice(0,4),a=acct(me,y),after=a.free-days(r,y);h+=`<div class="${after<0?'err':'mut'}" style="margin-top:6px">${after<0?'Nicht genug Resturlaub: ':'Danach verfügbar '+y+': '}${num(after)} Tage</div>`}
+  const cs=conflicts(me.id,D.start,D.end);if(cs.length)h+='<div style="margin-top:6px">'+conflictHtml(cs)+'</div>';
+  p.innerHTML=h;
+}
+
+function vAntraege(){
+  const open=Object.values(S.reqs).filter(r=>r.status==='pending'||r.status==='storno').sort((a,b)=>a.start.localeCompare(b.start));
+  const q=V.q.toLowerCase();
+  const all=Object.values(S.reqs).filter(r=>(!V.hist||r.status===V.hist)&&(!q||nm(r.emp).toLowerCase().includes(q))).sort((a,b)=>b.start.localeCompare(a.start));
+  return `<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,380px)"><div class="card"><h2>Offene Anträge (${open.length})</h2>${open.length?open.map(r=>reqItem(r,true)).join(''):'<p class="okb">Alles erledigt – keine offenen Anträge.</p>'}</div>
+  <form class="card" id="fBoss"><h2>Abwesenheit eintragen</h2><p class="mut" style="margin:0">Direkt genehmigt, z. B. für Krankmeldungen.</p>
+   <label for="bemp">Mitarbeiter</label><select id="bemp" data-d="emp" required><option value="">– wählen –</option>${staff().map(e=>`<option value="${esc(e.id)}" ${D.emp===e.id?'selected':''}>${esc(e.name)}</option>`).join('')}</select>
+   <label for="btype">Art</label><select id="btype" data-d="btype">${Object.entries(TYPES).filter(([,t])=>!t.hidden).map(([k,t])=>`<option value="${k}" ${D.btype===k?'selected':''}>${t.l}</option>`).join('')}</select>
+   <div class="row"><div><label for="bs">Von</label><input type="date" id="bs" data-d="bstart" value="${esc(D.bstart)}" required></div><div><label for="be">Bis</label><input type="date" id="be" data-d="bend" value="${esc(D.bend)}" required></div></div>
+   <label for="bn">Bemerkung</label><input id="bn" data-d="bnote" value="${esc(D.bnote)}"><div style="margin-top:14px"><button class="btn pri" type="submit">Eintragen</button></div></form></div>
+  <div class="card" style="margin-top:20px"><div class="ctrl"><h2>Alle Anträge</h2><input type="search" data-v="q" value="${esc(V.q)}" placeholder="Name suchen" style="width:200px" aria-label="Name suchen">
+   <select data-v="hist" aria-label="Status"><option value="">Alle Status</option>${Object.entries(ST).map(([k,l])=>`<option value="${k}" ${V.hist===k?'selected':''}>${l}</option>`).join('')}</select><button class="btn sm" data-act="csv">CSV kopieren</button></div>
+   <div class="scroll"><table class="tbl stack"><thead><tr><th>Mitarbeiter</th><th>Art</th><th>Zeitraum</th><th class="n">Tage</th><th>Status</th><th>Bemerkung</th></tr></thead><tbody>
+   ${all.map(r=>`<tr><td>${esc(nm(r.emp))}</td><td>${chip(r.type)}</td><td>${esc(range(r))}</td><td class="n">${num(days(r))}</td><td>${pill(r.status)}</td><td>${esc([r.note,r.reply].filter(Boolean).join(' · '))}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Keine Anträge gefunden.</td></tr>'}</tbody></table></div></div>`;
+}
+
+function absMap(){const m={};for(const r of Object.values(S.reqs)){if(!ACTIVE.includes(r.status))continue;eachDay(r.start,r.end,s=>{(m[s]??={})[r.emp]=r})}return m}
+function cell(s,d,eid,M){
+  const r=M[s]?.[eid],h=hol(s),we=d.getDay()%6===0;let cls=we?'we':h?'hol':'',st='',k='',t=h||'';
+  if(r&&!we&&!h){const ty=TYPES[r.type]||TYPES.urlaub;st=`--c:${ty.c}`;k=ty.k;cls='a'+(r.status==='pending'?' pend':'')+(((r.halfStart&&s===r.start)||(r.halfEnd&&s===r.end))?' half':'');t=ty.l+' · '+(ST[r.status]||'')}
+  if(s===TODAY)cls+=' tdc';
+  return `<td class="${cls}" style="${st}" title="${esc(fmt(s)+(t?' · '+t:''))}">${k}</td>`;
+}
+const legend=()=>`<div class="legend">${Object.keys(TYPES).map(chip).join('')}<span class="chip" style="--c:repeating-linear-gradient(135deg,#2f6fed 0 3px,#2f6fed55 3px 6px)">beantragt (gestreift)</span><span class="chip" style="--c:var(--hol)">Feiertag</span></div>`;
+
+function vTeam(){
+  const [y,m]=V.cal.split('-').map(Number),n=new Date(y,m,0).getDate(),M=absMap();
+  const ds=Array.from({length:n},(_,i)=>{const d=new Date(y,m-1,i+1);return[iso(d),d]});
+  const depts=[...new Set(staff().map(e=>e.dept))];
+  const ps=staff().filter(e=>!V.dept||e.dept===V.dept);
+  const away=ps.filter(e=>M[TODAY]?.[e.id]&&M[TODAY][e.id].status!=='pending'&&M[TODAY][e.id].type!=='home');
+  return `<div class="card"><div class="ctrl"><h2>${MON[m-1]} ${y}</h2><button class="btn sm" data-act="mprev" aria-label="Vormonat">‹</button><button class="btn sm" data-act="mtoday">Heute</button><button class="btn sm" data-act="mnext" aria-label="Folgemonat">›</button>
+   <select data-v="dept" aria-label="Abteilung"><option value="">Alle Abteilungen</option>${depts.map(d=>`<option ${V.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select></div>
+   <p class="mut" style="margin-top:0">Heute abwesend: ${away.length?away.map(e=>esc(e.name)).join(', '):'niemand'}</p>
+   <div class="scroll"><table class="cal"><thead><tr><th class="nm">Mitarbeiter</th>${ds.map(([s,d])=>`<th class="${s===TODAY?'td':''}">${WD[d.getDay()]}<br>${d.getDate()}</th>`).join('')}</tr></thead><tbody>
+   ${ps.map(e=>`<tr><td class="nm">${esc(e.name)}</td>${ds.map(([s,d])=>cell(s,d,e.id,M)).join('')}</tr>`).join('')}
+   <tr class="sum"><td class="nm">Abwesend</td>${ds.map(([s,d])=>{const c=d.getDay()%6===0||hol(s)?'':ps.filter(e=>M[s]?.[e.id]&&M[s][e.id].type!=='home').length;return `<td class="${c>=3?'hi':''}">${c||''}</td>`}).join('')}</tr></tbody></table></div>${legend()}</div>`;
+}
+
+function vJahr(me){
+  const boss=me.role==='boss';if(!boss)V.yEmp=me.id;
+  if(!S.emps[V.yEmp]||S.emps[V.yEmp].role==='boss')V.yEmp=staff()[0]?.id;
+  const e=S.emps[V.yEmp];if(!e)return '<div class="card">Keine Mitarbeitenden.</div>';
+  const M=absMap(),y=V.year,a=acct(e,y);
+  return `<div class="card"><div class="ctrl"><h2>Jahresübersicht ${y}</h2>${boss?`<select data-v="yEmp" aria-label="Mitarbeiter">${staff().map(x=>`<option value="${esc(x.id)}" ${x.id===e.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}${yearSel()}</div>
+  <p class="mut" style="margin-top:0">${esc(e.name)} · Anspruch ${num(a.ent)} + Übertrag ${num(a.carry)} · genehmigt ${num(a.taken)} · offen ${num(a.pend)} · <b>Rest ${num(a.rest)}</b></p>
+  <div class="scroll"><table class="cal"><thead><tr><th class="nm">Monat</th>${Array.from({length:31},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>
+  ${MON.map((mn,mi)=>{const n=new Date(y,mi+1,0).getDate();return `<tr><td class="nm">${mn}</td>${Array.from({length:31},(_,i)=>{if(i>=n)return '<td class="nx"></td>';const d=new Date(y,mi,i+1);return cell(iso(d),d,e.id,M)}).join('')}</tr>`}).join('')}</tbody></table></div>${legend()}</div>`;
+}
+
+const mailCell=e=>sb?`<td><input class="txt" type="email" value="${esc(e.email||'')}" placeholder="name@firma.de" data-emp="${esc(e.id)}" data-f="email" aria-label="E-Mail ${esc(e.name)}"></td>`:'';
+function vMitarbeiter(){
+  const y=V.year;
+  return `<div class="card"><div class="ctrl"><h2>Mitarbeiter & Urlaubskonten</h2>${yearSel()}</div><div class="scroll"><table class="tbl stack"><thead><tr><th>Name</th><th>Abteilung</th>${sb?'<th>E-Mail (Login)</th>':''}<th class="n">Anspruch</th><th class="n">Übertrag</th><th class="n">Genehmigt</th><th class="n">Offen</th><th class="n">Rest</th><th></th></tr></thead><tbody>
+  ${emps().filter(e=>e.role==='boss').map(e=>`<tr><td><input class="txt" value="${esc(e.name)}" data-emp="${esc(e.id)}" data-f="name" aria-label="Name"></td><td><input class="txt" value="${esc(e.dept)}" data-emp="${esc(e.id)}" data-f="dept" aria-label="Abteilung"></td>${mailCell(e)}<td colspan="6" class="mut">Chef – genehmigt die Anträge</td></tr>`).join('')}
+  ${staff().map(e=>{const a=acct(e,y);return `<tr><td><input class="txt" value="${esc(e.name)}" data-emp="${esc(e.id)}" data-f="name" aria-label="Name"></td><td><input class="txt" value="${esc(e.dept)}" data-emp="${esc(e.id)}" data-f="dept" list="depts" aria-label="Abteilung ${esc(e.name)}"></td>${mailCell(e)}<td class="n"><input type="number" min="0" max="60" step="0.5" value="${a.ent}" data-emp="${esc(e.id)}" data-f="ent" aria-label="Anspruch ${esc(e.name)}"></td>
+   <td class="n">${y<=BASE?`<input type="number" min="0" max="60" step="0.5" value="${a.carry}" data-emp="${esc(e.id)}" data-f="carry" aria-label="Übertrag ${esc(e.name)}">`:num(a.carry)}</td><td class="n">${num(a.taken)}</td><td class="n">${num(a.pend)}</td><td class="n"><b style="color:${a.rest<0?'var(--bad)':'inherit'}">${num(a.rest)}</b></td>
+   <td><button class="btn sm no" data-act="rmEmp" data-id="${esc(e.id)}">Entfernen</button></td></tr>`}).join('')}</tbody></table></div>
+   <p class="mut">Der Übertrag ab ${BASE+1} wird automatisch aus dem Resturlaub des Vorjahres berechnet.${sb?' Mit der hinterlegten E-Mail-Adresse legt sich jeder Mitarbeiter sein Login selbst an („Erstes Mal hier? Konto anlegen“). Ohne E-Mail hat die Person keinen Zugang.':''}</p></div>
+  <form class="card" id="fEmp" style="margin-top:20px;max-width:640px"><h2>Mitarbeiter hinzufügen</h2><div class="row"><div><label for="nn">Name</label><input id="nn" name="name" required></div>
+   <div><label for="nd">Abteilung</label><input id="nd" name="dept" list="depts" required><datalist id="depts">${Object.keys(DEPTC).filter(d=>d!=='Geschäftsführung').map(d=>`<option>${d}</option>`).join('')}</datalist></div>
+   ${sb?'<div><label for="nmail">E-Mail (Login)</label><input id="nmail" name="email" type="email"></div>':''}<div><label for="ne">Urlaubsanspruch</label><input id="ne" name="ent" type="number" value="30" min="0" max="60" step="0.5"></div></div><div style="margin-top:14px"><button class="btn pri">Hinzufügen</button></div></form>`;
+}
+
+function vEinst(){
+  const y=V.year,H=Object.entries(holidays(y)).sort();
+  return `<div class="grid"><div class="card"><h2>Standort & Feiertage</h2><label for="land">Bundesland</label><select id="land" data-act-change="land">${Object.entries(LANDS).map(([k,l])=>`<option value="${k}" ${land()===k?'selected':''}>${l}</option>`).join('')}</select>
+   <p class="mut">Gesetzliche Feiertage werden bei der Berechnung der Urlaubstage automatisch abgezogen. Wochenenden zählen nicht.</p>
+   ${demo?'<button class="btn" data-act="reset">Demo-Daten zurücksetzen</button>':''}</div>
+   <div class="card"><div class="ctrl"><h2>Feiertage ${y} · ${esc(LANDS[land()])}</h2>${yearSel()}</div>${H.map(([d,n])=>`<div class="kv"><span>${esc(n)}</span><b>${WD[parse(d).getDay()]}, ${fmt(d)}</b></div>`).join('')}</div></div>`;
+}
+
+/* ---------- Aktionen ---------- */
+async function setStatus(r,status,reply){
+  const prev={...r},next={...r,status,decided:new Date().toISOString(),by:V.me};
+  if(reply!==undefined)next.reply=reply;
+  if(await put('requests',next))toast(`${nm(r.emp)}: ${ST[status]}`,()=>put('requests',prev));
+}
+document.addEventListener('click',async ev=>{
+  const t=ev.target.closest('[data-tab],[data-login],[data-act],[data-auth]');if(!t)return;
+  if(t.dataset.auth){ev.preventDefault();V.auth=t.dataset.auth;V.authMsg='';V.authMail=$('#am')?.value.trim()||V.authMail;return render()}
+  if(t.dataset.tab){V.tab=t.dataset.tab;return render()}
+  if(t.dataset.login){const id=t.dataset.login;
+    if(sb&&S.emps[id]?.role==='boss'&&!canBoss)return modal(`<h2>Chef-Anmeldung</h2><form id="fLogin"><label for="lm">E-Mail</label><input id="lm" type="email" autocomplete="username" required><label for="lp">Passwort</label><input id="lp" type="password" autocomplete="current-password" required><div id="lerr"></div><div class="acts" style="margin-top:14px"><button class="btn pri" type="submit">Anmelden</button><button class="btn" type="button" data-act="mcancel">Abbrechen</button></div></form>`,null),V.pendingBoss=id;
+    V.me=id;ls.set('up.me',V.me);V.tab=null;return render()}
+  const act=t.dataset.act,r=S.reqs[t.dataset.id];
+  if(act==='logout'){if(sb){await sb.auth.signOut();session=null;V.tab=null;return sbLoad()}V.me=null;ls.set('up.me','');render()}
+  else if(act==='reload'){loaded=false;render();sbLoad()}
+  else if(act==='mprev'||act==='mnext'){const[y,m]=V.cal.split('-').map(Number);const d=new Date(y,m-1+(act==='mnext'?1:-1),1);V.cal=iso(d).slice(0,7);render()}
+  else if(act==='mtoday'){V.cal=TODAY.slice(0,7);render()}
+  else if(act==='approve'&&r)setStatus(r,r.status==='storno'?'cancelled':'approved');
+  else if(act==='reject'&&r)modal(`<h2>${r.status==='storno'?'Stornierung ablehnen':'Antrag ablehnen'}</h2><p>${esc(nm(r.emp))} · ${esc(TYPES[r.type]?.l)} · ${esc(range(r))}</p><label for="mr">Begründung für ${esc(nm(r.emp))}</label><textarea id="mr" placeholder="z. B. Projektabschluss in dieser Woche"></textarea><div class="acts" style="margin-top:14px"><button class="btn no" data-act="mok">Ablehnen</button><button class="btn" data-act="mcancel">Abbrechen</button></div>`,
+    ()=>{const why=$('#mr').value.trim();r.status==='storno'?setStatus(r,'approved','Stornierung abgelehnt'+(why?': '+why:'')):setStatus(r,'rejected',why)});
+  else if(act==='withdraw'&&r)setStatus(r,'withdrawn');
+  else if(act==='storno'&&r)modal(`<h2>Stornierung beantragen?</h2><p>${esc(TYPES[r.type]?.l)} · ${esc(range(r))}. Der Chef muss die Stornierung bestätigen; bis dahin bleibt der Urlaub eingetragen.</p><div class="acts"><button class="btn pri" data-act="mok">Stornierung beantragen</button><button class="btn" data-act="mcancel">Abbrechen</button></div>`,()=>setStatus(r,'storno'));
+  else if(act==='rmEmp'){const e=S.emps[t.dataset.id];modal(`<h2>${esc(e.name)} entfernen?</h2><p>Die Person verschwindet aus Kalender und Kontoübersicht. Ihre Anträge bleiben gespeichert.</p><div class="acts"><button class="btn no" data-act="mok">Entfernen</button><button class="btn" data-act="mcancel">Abbrechen</button></div>`,()=>{del('employees',e.id);toast(e.name+' entfernt',()=>put('employees',e))})}
+  else if(act==='mok'){const f=mOk;closeModal();f&&f()}
+  else if(act==='mcancel')closeModal();
+  else if(act==='reset'){S.emps={};S.reqs={};S.set={};seedDemo();toast('Demo-Daten zurückgesetzt')}
+  else if(act==='csv'){const rows=[['Mitarbeiter','Abteilung','Art','Von','Bis','Arbeitstage','Status','Bemerkung','Antwort']].concat(Object.values(S.reqs).sort((a,b)=>a.start.localeCompare(b.start)).map(r=>[nm(r.emp),S.emps[r.emp]?.dept||'',TYPES[r.type]?.l,fmt(r.start),fmt(r.end),num(days(r)),ST[r.status],r.note||'',r.reply||'']));
+    const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');
+    try{await navigator.clipboard.writeText(csv);toast('CSV in die Zwischenablage kopiert – in Excel einfügen')}catch{modal(`<h2>CSV-Export</h2><textarea style="min-height:240px">${esc(csv)}</textarea><div class="acts" style="margin-top:12px"><button class="btn" data-act="mcancel">Schließen</button></div>`)}}
+});
+$('#tundo').addEventListener('click',()=>{const f=undoFn;$('#toast').classList.remove('on');f&&f()});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.d){D[t.dataset.d]=t.type==='checkbox'?t.checked:t.value;if(t.dataset.d==='start'&&(!D.end||D.end<D.start)){D.end=D.start;const fe=$('#fe');if(fe)fe.value=D.end}if(t.dataset.d==='bstart'&&(!D.bend||D.bend<D.bstart)){D.bend=D.bstart;const be=$('#be');if(be)be.value=D.bend}preview()}
+  if(t.dataset.v==='q'){V.q=t.value;const pos=t.selectionStart;deferred=false;t.blur();render();const n=$('[data-v=q]');n.focus();n.setSelectionRange(pos,pos)}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.v&&t.dataset.v!=='q'){V[t.dataset.v]=t.dataset.v==='year'?+t.value:t.value;t.blur();render()}
+  if(t.dataset.actChange==='land'){put('settings',{id:'main',land:t.value});t.blur()}
+  if(t.dataset.emp&&['name','dept','email'].includes(t.dataset.f)){const k=t.dataset.f,e0=S.emps[t.dataset.emp];let v=t.value.trim();
+    if(k==='email'){v=v.toLowerCase()||null;if(v&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){toast('Bitte eine gültige E-Mail-Adresse eingeben');t.value=e0?.email||'';return}}
+    else if(!v){t.value=e0?.[k]||'';return}
+    t.blur();if(e0&&(e0[k]||null)!==v){put('employees',{...e0,[k]:v}).then(ok=>ok&&toast('Gespeichert'))}return}
+  if(t.dataset.emp){const e0=S.emps[t.dataset.emp],v=Math.max(0,+t.value||0);t.blur();if(e0&&+e0[t.dataset.f]!==v){put('employees',{...e0,[t.dataset.f]:v});toast('Gespeichert')}}
+});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(deferred&&!document.activeElement?.closest?.('main'))render()},0));
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  if(f.id==='fAuth'){const m=V.auth||'login',email=$('#am').value.trim(),pw=$('#ap')?.value||'',url=location.origin+location.pathname;V.authMail=email;
+    const msg=(cls,t)=>{V.authMsg=`<div class="${cls}" style="margin-top:10px">${esc(t)}</div>`;const x=$('#aerr');if(x)x.innerHTML=V.authMsg};
+    document.activeElement?.blur();const btn=f.querySelector('button[type=submit]');btn.disabled=true;
+    try{
+      if(m==='login'){const{data,error}=await sb.auth.signInWithPassword({email,password:pw});
+        if(error)return msg('err',/confirm/i.test(error.message)?'Bitte zuerst den Link in der Bestätigungs-E-Mail anklicken.':'Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen.');
+        V.authMsg='';session=data.session;loaded=false;render();return sbLoad()}
+      if(m==='signup'){if(pw.length<8)return msg('err','Das Passwort braucht mindestens 8 Zeichen.');if(pw!==$('#ap2').value)return msg('err','Die Passwörter stimmen nicht überein.');
+        const{data,error}=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:url}});if(error)return msg('err',error.message);
+        if(data.session){session=data.session;V.authMsg='';loaded=false;render();return sbLoad()}
+        V.auth='login';V.authMsg='';render();return msg('okb','Fast geschafft: Wir haben dir eine E-Mail geschickt. Klick auf den Link darin und melde dich dann hier an.')}
+      if(m==='reset'){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:url});if(error)return msg('err',error.message);
+        V.auth='login';V.authMsg='';render();return msg('okb','Falls es ein Konto mit dieser Adresse gibt, ist ein Link zum Zurücksetzen unterwegs.')}
+    }finally{btn.disabled=false}
+  }
+  if(f.id==='fNewPw'){const p1=$('#np1').value,p2=$('#np2').value,err=t=>$('#nperr').innerHTML=`<div class="err" style="margin-top:10px">${esc(t)}</div>`;
+    if(p1.length<8)return err('Mindestens 8 Zeichen.');if(p1!==p2)return err('Die Passwörter stimmen nicht überein.');
+    const{error}=await sb.auth.updateUser({password:p1});if(error)return err(error.message);closeModal();toast('Neues Passwort gespeichert');return}
+  if(f.id==='fLogin'){const{error}=await sb.auth.signInWithPassword({email:$('#lm').value.trim(),password:$('#lp').value});
+    if(error){$('#lerr').innerHTML='<div class="err" style="margin-top:10px">Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen.</div>';return}
+    if(!await sbIsBoss()){await sb.auth.signOut();$('#lerr').innerHTML='<div class="err" style="margin-top:10px">Dieses Konto ist nicht als Chef freigegeben.</div>';return}
+    canBoss=true;closeModal();V.me=V.pendingBoss;ls.set('up.me',V.me);V.tab=null;render();return}
+  if(f.id==='fReq'){const me=S.emps[V.me];
+    if(!D.start||!D.end||D.end<D.start)return toast('Bitte einen gültigen Zeitraum wählen');
+    const r={id:uid(),emp:me.id,type:D.type,start:D.start,end:D.end,halfStart:!!D.hs,halfEnd:!!D.he,sub:D.sub,note:D.note.trim(),status:'pending',created:new Date().toISOString()};
+    const n=days(r);if(!n)return toast('Im Zeitraum liegen keine Arbeitstage');
+    if(r.type==='urlaub'){const y=+r.start.slice(0,4);if(acct(me,y).free-days(r,y)<0)return toast('Nicht genug Resturlaub für diesen Zeitraum')}
+    document.activeElement?.blur();
+    if(await put('requests',r)){Object.assign(D,{start:'',end:'',hs:false,he:false,sub:'',note:''});toast('Antrag eingereicht – der Chef wird ihn prüfen');render()}}
+  if(f.id==='fBoss'){if(!D.emp||!D.bstart||!D.bend||D.bend<D.bstart)return toast('Bitte Mitarbeiter und Zeitraum angeben');
+    const r={id:uid(),emp:D.emp,type:D.btype,start:D.bstart,end:D.bend,halfStart:false,halfEnd:false,sub:'',note:D.bnote.trim(),status:'approved',created:new Date().toISOString(),decided:new Date().toISOString(),by:V.me};
+    document.activeElement?.blur();
+    if(await put('requests',r)){Object.assign(D,{bstart:'',bend:'',bnote:''});toast(TYPES[r.type].l+' für '+nm(r.emp)+' eingetragen');render()}}
+  if(f.id==='fEmp'){const fd=new FormData(f),name=String(fd.get('name')).trim(),dept=String(fd.get('dept')).trim();if(!name||!dept)return;
+    document.activeElement?.blur();
+    if(await put('employees',{id:'e'+uid().slice(1),name,dept,role:'employee',ent:+fd.get('ent')||30,carry:0,email:String(fd.get('email')||'').trim().toLowerCase()||null}))toast(name+' hinzugefügt')}
+});
+
+/* ---------- Start ---------- */
+function seedDemo(){
+  const E=[['c00','Thomas Berger','Geschäftsführung',30,0,'boss'],['e01','Anna Schneider','Vertrieb',30,4],['e02','Markus Weber','Vertrieb',28,2],['e03','Julia Fischer','Vertrieb',30,0],['e04','Stefan Wagner','Technik',30,5],['e05','Laura Becker','Technik',30,1],['e06','Daniel Hoffmann','Technik',27,0],['e07','Sarah Koch','Verwaltung',30,3],['e08','Michael Richter','Verwaltung',25,0],['e09','Lisa Klein','Lager',30,2],['e10','Jan Wolf','Lager',26,0]];
+  E.forEach(([id,name,dept,ent,carry,role])=>S.emps[id]={id,name,dept,ent,carry,role:role||'employee'});
+  const R=[['e01','urlaub','2026-08-03','2026-08-14','approved'],['e01','urlaub','2026-12-21','2026-12-31','pending','Weihnachten mit der Familie'],['e02','urlaub','2026-12-21','2026-12-23','pending'],['e02','urlaub','2026-05-26','2026-05-29','approved'],
+   ['e03','urlaub','2026-09-07','2026-09-18','approved'],['e03','urlaub','2026-11-20','2026-11-20','approved','',1],['e03','urlaub','2027-05-10','2027-05-21','pending','Hochzeitsreise'],['e04','urlaub','2026-07-06','2026-07-24','approved'],['e04','urlaub','2027-01-04','2027-01-08','pending'],
+   ['e05','urlaub','2026-12-28','2026-12-30','approved'],['e05','home','2026-12-11','2026-12-11','approved'],['e06','urlaub','2026-04-07','2026-04-17','approved'],['e06','krank','2026-12-07','2026-12-08','approved'],['e06','urlaub','2027-02-15','2027-02-19','pending','Skiurlaub','','e05'],
+   ['e07','urlaub','2026-10-12','2026-10-16','approved'],['e07','urlaub','2027-03-29','2027-04-09','pending','Osterferien'],['e08','urlaub','2026-06-08','2026-06-19','approved'],['e08','urlaub','2026-12-14','2026-12-15','rejected','','','','Jahresabschluss – bitte nach dem 18.12.'],
+   ['e09','urlaub','2026-12-07','2026-12-11','approved'],['e09','urlaub','2027-01-25','2027-01-29','storno','Reise fällt aus'],['e10','urlaub','2026-08-17','2026-08-28','approved'],['e10','schule','2026-12-09','2026-12-10','approved','Blockunterricht']];
+  R.forEach(([emp,type,start,end,status,note,half,sub,reply],i)=>{const id='r'+pad(i+1);S.reqs[id]={id,emp,type,start,end,status,note:note||'',halfStart:!!half,halfEnd:false,sub:sub||'',reply:reply||'',created:'2026-11-'+pad(2+i)+'T09:00:00.000Z'}});
+  S.set.main={id:'main',land:'NW'};render();
+}
+function startDemo(){if(loaded)return;demo=true;canBoss=true;loaded=true;seedDemo()}
+async function sbIsBoss(){const{data,error}=await sb.rpc('is_boss');return !error&&data===true}
+async function startSupabase(url,key){
+  try{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+  catch{$('#sync').textContent='Supabase-Bibliothek konnte nicht geladen werden (Internetverbindung?)';return}
+  const recovery=/type=recovery/.test(location.hash);
+  sb=window.supabase.createClient(url,key);
+  sb.auth.onAuthStateChange((ev,s)=>{
+    if(ev==='PASSWORD_RECOVERY')setTimeout(askNewPassword,0);
+    if(ev==='SIGNED_OUT'&&session){session=null;sbLoad()}
+    if(ev==='TOKEN_REFRESHED'||ev==='USER_UPDATED')session=s;
+  });
+  session=(await sb.auth.getSession()).data?.session||null;
+  await sbLoad();
+  if(recovery&&session)askNewPassword();
+  sb.channel('urlaub').on('postgres_changes',{event:'*',schema:'public'},()=>{if(session)sbReload()}).subscribe();
+  setInterval(()=>{if(session&&!document.hidden)sbReload()},60000);
+  document.addEventListener('visibilitychange',()=>{if(session&&!document.hidden)sbReload()});
+}
+(async()=>{
+  render();
+  const cfg=window.URLAUB_SUPABASE;
+  if(cfg?.url&&cfg?.key)return startSupabase(cfg.url,cfg.key);
+  if(!window.claude||typeof window.claude.use!=='function')return startDemo();
+  const timer=setTimeout(()=>{const s=$('#sync');if(s&&!loaded)s.textContent='Die Verbindung dauert länger als erwartet …'},10000);
+  try{db=await claude.use('db')}catch{db=null}
+  if(!db){clearTimeout(timer);return startDemo()}
+  try{const user=await claude.use('user');canBoss=(await user?.canEdit())??false}catch{canBoss=false}
+  const got={};
+  for(const[col,key]of Object.entries(COL)){
+    db.collection(col).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]={...d.data(),id:d.id}});S[key]=o;
+      if(!snap.metadata?.fromCache)got[key]=true;if(Object.keys(got).length===3&&!loaded){loaded=true;clearTimeout(timer)}render()},
+      err=>{clearTimeout(timer);const s=$('#sync');if(s)s.textContent='Datenbankfehler: '+(err?.message||err)});
+  }
+})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Kopie für manuellen Upload – wird aus den Dateien im Hauptordner erzeugt
+web/
+*.log
+.DS_Store
+Thumbs.db

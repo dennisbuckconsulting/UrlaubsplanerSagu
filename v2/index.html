@@ -380,7 +380,7 @@ function vMitarbeiter(){
   ${staff().map(e=>{const a=acct(e,y);return `<tr><td><input class="txt" value="${esc(e.name)}" data-emp="${esc(e.id)}" data-f="name" aria-label="Name"></td><td><input class="txt" value="${esc(e.dept)}" data-emp="${esc(e.id)}" data-f="dept" list="depts" aria-label="Abteilung ${esc(e.name)}"></td>${mailCell(e)}<td class="n"><input type="number" min="0" max="60" step="0.5" value="${a.ent}" data-emp="${esc(e.id)}" data-f="ent" aria-label="Anspruch ${esc(e.name)}"></td>
    <td class="n">${y<=BASE?`<input type="number" min="0" max="60" step="0.5" value="${a.carry}" data-emp="${esc(e.id)}" data-f="carry" aria-label="Übertrag ${esc(e.name)}">`:num(a.carry)}</td><td class="n">${num(a.taken)}</td><td class="n">${num(a.pend)}</td><td class="n"><b style="color:${a.rest<0?'var(--bad)':'inherit'}">${num(a.rest)}</b></td>
    <td><button class="btn sm no" data-act="rmEmp" data-id="${esc(e.id)}">Entfernen</button></td></tr>`}).join('')}</tbody></table></div>
-   <p class="mut">Der Übertrag ab ${BASE+1} wird automatisch aus dem Resturlaub des Vorjahres berechnet.${sb?' Mit der hinterlegten E-Mail-Adresse legt sich jeder Mitarbeiter sein Login selbst an („Erstes Mal hier? Konto anlegen“). Ohne E-Mail hat die Person keinen Zugang.':''}</p></div>
+   <p class="mut">Der Übertrag ab ${BASE+1} wird automatisch aus dem Resturlaub des Vorjahres berechnet.${sb?' Mit der hinterlegten E-Mail-Adresse legt sich jeder Mitarbeiter sein Login selbst an („Erstes Mal hier? Konto anlegen“). Ohne E-Mail hat die Person keinen Zugang und bekommt keine Benachrichtigungen. Über neue Anträge und Stornierungen wirst du per E-Mail informiert, Mitarbeiter über deine Entscheidung.':''}</p></div>
   <form class="card" id="fEmp" style="margin-top:20px;max-width:640px"><h2>Mitarbeiter hinzufügen</h2><div class="row"><div><label for="nn">Name</label><input id="nn" name="name" required></div>
    <div><label for="nd">Abteilung</label><input id="nd" name="dept" list="depts" required><datalist id="depts">${Object.keys(DEPTC).filter(d=>d!=='Geschäftsführung').map(d=>`<option>${d}</option>`).join('')}</datalist></div>
    ${sb?'<div><label for="nmail">E-Mail (Login)</label><input id="nmail" name="email" type="email"></div>':''}<div><label for="ne">Urlaubsanspruch</label><input id="ne" name="ent" type="number" value="30" min="0" max="60" step="0.5"></div></div><div style="margin-top:14px"><button class="btn pri">Hinzufügen</button></div></form>`;
@@ -471,7 +471,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
     const n=days(r);if(!n)return toast('Im Zeitraum liegen keine Arbeitstage');
     if(r.type==='urlaub'){const y=+r.start.slice(0,4);if(acct(me,y).free-days(r,y)<0)return toast('Nicht genug Resturlaub für diesen Zeitraum')}
     document.activeElement?.blur();
-    if(await put('requests',r)){Object.assign(D,{start:'',end:'',hs:false,he:false,sub:'',note:''});toast('Antrag eingereicht – der Chef wird ihn prüfen');render()}}
+    if(await put('requests',r)){Object.assign(D,{start:'',end:'',hs:false,he:false,sub:'',note:''});toast('Antrag eingereicht – der Chef wird per E-Mail benachrichtigt');render()}}
   if(f.id==='fBoss'){if(!D.emp||!D.bstart||!D.bend||D.bend<D.bstart)return toast('Bitte Mitarbeiter und Zeitraum angeben');
     const r={id:uid(),emp:D.emp,type:D.btype,start:D.bstart,end:D.bend,halfStart:false,halfEnd:false,sub:'',note:D.bnote.trim(),status:'approved',created:new Date().toISOString(),decided:new Date().toISOString(),by:V.me};
     document.activeElement?.blur();

@@ -94,6 +94,7 @@ Deno.serve(async (req) => {
     else if (from === "approved" && to === "storno") out = await toBoss("Stornierung beantragt", `${name} möchte einen genehmigten Antrag stornieren.`);
     else if (from === "storno" && to === "cancelled") out = await toEmp("Stornierung bestätigt", `Hallo ${name}, deine Stornierung wurde bestätigt. Die Tage sind wieder auf deinem Konto.`, "#11804a");
     else if (from === "storno" && to === "approved") out = await toEmp("Stornierung abgelehnt", `Hallo ${name}, deine Stornierung wurde abgelehnt. Der Urlaub bleibt bestehen.`, "#b42318");
+    else if (from === "approved" && to === "cancelled") out = await toEmp("Urlaub storniert", `Hallo ${name}, dein genehmigter Antrag wurde vom Chef storniert. Die Tage sind wieder auf deinem Konto.`, "#b42318");
     else if (from === "pending" && to === "withdrawn") out = await toBoss("Antrag zurückgezogen", `${name} hat einen offenen Antrag zurückgezogen.`);
   }
   console.log(`notify ${type} ${r.id} ${from ?? "-"}→${to}: ${out}`);

@@ -42,13 +42,7 @@ async function send(to: string[], subject: string, body: { html: string; text: s
   to = [...new Set(to.filter(Boolean))];
   if (!to.length) return "keine Empfänger";
   const resend = Deno.env.get("RESEND_API_KEY"), brevo = Deno.env.get("BREVO_API_KEY");
-  if (resend) {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST", headers: { Authorization: `Bearer ${resend}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: MAIL_FROM, to, subject, html: body.html, text: body.text }),
-    });
-    return `resend ${r.status} ${await r.text()}`;
-  }
+  // Brevo hat Vorrang, wenn beide Schlüssel eingetragen sind
   if (brevo) {
     const m = MAIL_FROM.match(/^(.*)<(.+)>$/);
     const sender = m ? { name: m[1].trim(), email: m[2].trim() } : { email: MAIL_FROM };
@@ -57,6 +51,13 @@ async function send(to: string[], subject: string, body: { html: string; text: s
       body: JSON.stringify({ sender, to: to.map((email) => ({ email })), subject, htmlContent: body.html, textContent: body.text }),
     });
     return `brevo ${r.status} ${await r.text()}`;
+  }
+  if (resend) {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: { Authorization: `Bearer ${resend}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: MAIL_FROM, to, subject, html: body.html, text: body.text }),
+    });
+    return `resend ${r.status} ${await r.text()}`;
   }
   return "kein Mail-Dienst eingerichtet (RESEND_API_KEY oder BREVO_API_KEY fehlt)";
 }

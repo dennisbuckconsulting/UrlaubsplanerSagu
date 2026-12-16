@@ -254,7 +254,7 @@ const initials=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
 const avatar=e=>`<span class="av" style="--c:${DEPTC[e.dept]||'#5b6785'}">${esc(initials(e.name))}</span>`;
 const chip=t=>`<span class="chip" style="--c:${TYPES[t]?.c||'#888'}">${esc(TYPES[t]?.l||t)}</span>`;
 const pill=s=>`<span class="pill p-${esc(s)}">${esc(ST[s]||s)}</span>`;
-const yearSel=()=>`<select data-v="year" aria-label="Jahr">${[BASE-1,BASE,BASE+1,BASE+2].map(y=>`<option ${y===V.year?'selected':''}>${y}</option>`).join('')}</select>`;
+const yearSel=()=>`<select data-v="year" aria-label="Jahr">${Array.from({length:2036-BASE+2},(_,i)=>BASE-1+i).map(y=>`<option ${y===V.year?'selected':''}>${y}</option>`).join('')}</select>`;
 
 /* ---------- Render ---------- */
 function render(){

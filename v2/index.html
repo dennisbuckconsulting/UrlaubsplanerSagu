@@ -90,6 +90,10 @@ table{border-collapse:collapse;width:100%}
 .cal.yr .m1{box-shadow:inset 2px 0 0 var(--line)}.cal.yr td.tdc{box-shadow:inset 0 0 0 2px var(--acc)}
 .cal.yr th.nm,.cal.yr td.nm{font-size:13px;min-width:130px;box-shadow:none}
 .cal.yr tr.sum td{font-size:9px}.cal.yr tr.sum td.nm{font-size:13px}.cal.yr th.rs,.cal.yr td.rs{min-width:44px;font-size:13px;color:var(--ink);background:none;font-weight:700;padding-left:6px}
+.cal.yr.fit{table-layout:fixed;width:100%;border-spacing:0}.cal.yr.fit col.cn{width:130px}.cal.yr.fit col.cr{width:46px}
+.cal.yr.fit td,.cal.yr.fit th{min-width:0;padding:0;border-radius:0}.cal.yr.fit td{height:22px;border-bottom:2px solid var(--card)}
+.cal.yr.fit th.mo{font-size:11px;padding-left:3px;overflow:hidden;white-space:nowrap}.cal.yr.fit td.nm,.cal.yr.fit th.nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cal.yr.fit td.hm{background:color-mix(in srgb,var(--acc) calc(var(--o)*100%),transparent);height:14px}.cal.yr.fit td.rs,.cal.yr.fit th.rs{min-width:0;text-align:right;padding-right:4px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 0}
 .ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.ctrl h2{margin:0 auto 0 0}.ctrl select{width:auto}
 .people{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
@@ -369,28 +373,33 @@ function vTeam(){
    <tr class="sum"><td class="nm">Abwesend</td>${ds.map(([s,d])=>{const c=d.getDay()%6===0||hol(s)?'':ps.filter(e=>M[s]?.[e.id]&&M[s][e.id].type!=='home').length;return `<td class="${c>=3?'hi':''}">${c||''}</td>`}).join('')}</tr></tbody></table></div>${legend()}</div>`;
 }
 
-function vJahrAlle(boss){
+function vJahrAlle(boss,fit){
   const M=absMap(),y=V.year,depts=[...new Set(staff().map(e=>e.dept))];
   const ps=staff().filter(e=>!V.dept||e.dept===V.dept);
   const ds=[];for(let d=new Date(y,0,1);d.getFullYear()===y;d.setDate(d.getDate()+1))ds.push([iso(d),new Date(d)]);
-  const sel=`<select data-v="yEmp" aria-label="Ansicht"><option value="*" selected>Alle Mitarbeiter</option>${boss?staff().map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''):`<option value="">Nur ich</option>`}</select>`;
+  const sel=`<select data-v="yEmp" aria-label="Ansicht"><option value="**" ${fit?'selected':''}>Alle – ganzes Jahr auf einen Blick</option><option value="*" ${fit?'':'selected'}>Alle – mit Tageszahlen</option>${boss?staff().map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''):`<option value="">Nur ich</option>`}</select>`;
   const dsel=`<select data-v="dept" aria-label="Abteilung"><option value="">Alle Abteilungen</option>${depts.map(d=>`<option ${V.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select>`;
+  const m1=d=>d.getDate()===1?'m1 ':'';
+  const sumCell=([s,d])=>{const off=d.getDay()%6===0||hol(s),c=off?0:ps.filter(e=>M[s]?.[e.id]&&M[s][e.id].type!=='home').length;
+    return fit?`<td class="${m1(d)}hm" style="--o:${off?0:Math.min(1,c/Math.max(3,ps.length/3))}" title="${esc(fmt(s))}: ${c} abwesend"></td>`
+              :`<td class="${m1(d)}${c>=3?'hi':''}" title="${esc(fmt(s))}: ${c} abwesend">${c||''}</td>`};
   return `<div class="card"><div class="ctrl"><h2>Jahresübersicht ${y} – alle Mitarbeiter</h2>${sel}${dsel}${yearSel()}</div>
-  <p class="mut" style="margin-top:0">Fahre mit der Maus über einen Tag, um Datum und Art zu sehen.${boss?' Rechts: Resturlaub im gewählten Jahr.':''}</p>
-  <div class="scroll"><table class="cal yr"><thead><tr><th class="nm"></th>${MON.map((mn,mi)=>`<th class="mo" colspan="${new Date(y,mi+1,0).getDate()}">${mn}</th>`).join('')}${boss?'<th class="rs"></th>':''}</tr>
-   <tr><th class="nm">Mitarbeiter</th>${ds.map(([s,d])=>`<th class="${s===TODAY?'td':''}${d.getDate()===1?' m1':''}">${d.getDate()}</th>`).join('')}${boss?'<th class="rs">Rest</th>':''}</tr></thead><tbody>
-   ${ps.map(e=>`<tr><td class="nm">${esc(e.name)}</td>${ds.map(([s,d])=>cell(s,d,e.id,M).replace('<td class="','<td class="'+(d.getDate()===1?'m1 ':''))).join('')}${boss?`<td class="rs">${num(acct(e,y).rest)}</td>`:''}</tr>`).join('')}
-   <tr class="sum"><td class="nm">Abwesend</td>${ds.map(([s,d])=>{const c=d.getDay()%6===0||hol(s)?'':ps.filter(e=>M[s]?.[e.id]&&M[s][e.id].type!=='home').length;return `<td class="${c>=3?'hi':''}${d.getDate()===1?' m1':''}" title="${esc(fmt(s))}: ${c||0} abwesend">${c||''}</td>`}).join('')}${boss?'<td></td>':''}</tr></tbody></table></div>${legend()}</div>`;
+  <p class="mut" style="margin-top:0">${fit?'Alle Tage des Jahres auf einen Blick. ':''}Fahre mit der Maus über einen Tag, um Datum und Art zu sehen.${boss?' Rechts: Resturlaub im gewählten Jahr.':''}</p>
+  <div class="scroll"><table class="cal yr${fit?' fit':''}">${fit?`<colgroup><col class="cn">${ds.map(()=>'<col>').join('')}${boss?'<col class="cr">':''}</colgroup>`:''}
+   <thead><tr><th class="nm">${fit?'Mitarbeiter':''}</th>${MON.map((mn,mi)=>`<th class="mo" colspan="${new Date(y,mi+1,0).getDate()}">${fit?mn.slice(0,3):mn}</th>`).join('')}${boss?`<th class="rs">${fit?'Rest':''}</th>`:''}</tr>
+   ${fit?'':`<tr><th class="nm">Mitarbeiter</th>${ds.map(([s,d])=>`<th class="${m1(d)}${s===TODAY?'td':''}">${d.getDate()}</th>`).join('')}${boss?'<th class="rs">Rest</th>':''}</tr>`}</thead><tbody>
+   ${ps.map(e=>`<tr><td class="nm">${esc(e.name)}</td>${ds.map(([s,d])=>cell(s,d,e.id,M).replace('<td class="','<td class="'+m1(d))).join('')}${boss?`<td class="rs">${num(acct(e,y).rest)}</td>`:''}</tr>`).join('')}
+   <tr class="sum"><td class="nm">Abwesend</td>${ds.map(sumCell).join('')}${boss?'<td></td>':''}</tr></tbody></table></div>${legend()}</div>`;
 }
 function vJahr(me){
   const boss=me.role==='boss';
-  if(V.yEmp==null&&boss)V.yEmp='*';
-  if(V.yEmp==='*')return vJahrAlle(boss);
+  if(V.yEmp==null&&boss)V.yEmp='**';
+  if(V.yEmp==='*'||V.yEmp==='**')return vJahrAlle(boss,V.yEmp==='**');
   if(!boss)V.yEmp=me.id;
   if(!S.emps[V.yEmp]||S.emps[V.yEmp].role==='boss')V.yEmp=staff()[0]?.id;
   const e=S.emps[V.yEmp];if(!e)return '<div class="card">Keine Mitarbeitenden.</div>';
   const M=absMap(),y=V.year,a=acct(e,y);
-  return `<div class="card"><div class="ctrl"><h2>Jahresübersicht ${y}</h2><select data-v="yEmp" aria-label="Ansicht"><option value="*">Alle Mitarbeiter</option>${boss?staff().map(x=>`<option value="${esc(x.id)}" ${x.id===e.id?'selected':''}>${esc(x.name)}</option>`).join(''):`<option value="${esc(e.id)}" selected>Nur ich</option>`}</select>${yearSel()}</div>
+  return `<div class="card"><div class="ctrl"><h2>Jahresübersicht ${y}</h2><select data-v="yEmp" aria-label="Ansicht"><option value="**">Alle – ganzes Jahr auf einen Blick</option><option value="*">Alle – mit Tageszahlen</option>${boss?staff().map(x=>`<option value="${esc(x.id)}" ${x.id===e.id?'selected':''}>${esc(x.name)}</option>`).join(''):`<option value="${esc(e.id)}" selected>Nur ich</option>`}</select>${yearSel()}</div>
   <p class="mut" style="margin-top:0">${esc(e.name)} · Anspruch ${num(a.ent)} + Übertrag ${num(a.carry)} · genehmigt ${num(a.taken)} · offen ${num(a.pend)} · <b>Rest ${num(a.rest)}</b></p>
   <div class="scroll"><table class="cal"><thead><tr><th class="nm">Monat</th>${Array.from({length:31},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>
   ${MON.map((mn,mi)=>{const n=new Date(y,mi+1,0).getDate();return `<tr><td class="nm">${mn}</td>${Array.from({length:31},(_,i)=>{if(i>=n)return '<td class="nx"></td>';const d=new Date(y,mi,i+1);return cell(iso(d),d,e.id,M)}).join('')}</tr>`}).join('')}</tbody></table></div>${legend()}</div>`;

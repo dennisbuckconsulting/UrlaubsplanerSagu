@@ -89,6 +89,17 @@ table{border-collapse:collapse;width:100%}
 .cal.yr th.mo{font-size:12px;font-weight:700;color:var(--ink);text-align:left;padding-left:4px;border-left:2px solid var(--line)}
 .cal.yr .m1{box-shadow:inset 2px 0 0 var(--line)}.cal.yr td.tdc{box-shadow:inset 0 0 0 2px var(--acc)}
 .cal.yr th.nm,.cal.yr td.nm{font-size:13px;min-width:130px;box-shadow:none}
+.yrkal{display:grid;gap:18px 22px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.yrkal h3{margin:0 0 6px;font-size:15px;color:var(--ink)}.yrkal table{border-collapse:separate;border-spacing:2px;width:100%}
+.yrkal th{font-size:11px;font-weight:500;color:var(--mut);text-align:center}
+.yrkal td{position:relative;height:30px;text-align:center;font-size:12px;border-radius:5px;color:var(--ink);background:light-dark(#f6f8fc,#132048);cursor:default}
+.yrkal td.nx{background:none}.yrkal td.we{background:var(--we);color:var(--mut)}.yrkal td.hol{background:var(--hol);color:var(--mut)}
+.yrkal td.ab{background:color-mix(in srgb,var(--t-urlaub) calc(var(--o)*100%),light-dark(#f6f8fc,#132048));color:#fff;font-weight:700}
+.yrkal td.ab.pend{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--t-urlaub) 70%,transparent) 0 4px,color-mix(in srgb,var(--t-urlaub) 25%,transparent) 4px 8px);color:var(--ink)}
+.yrkal td.tdc{box-shadow:inset 0 0 0 2px var(--acc)}
+.yrkal td i{position:absolute;top:1px;right:3px;font-size:9px;font-style:normal;font-weight:700;opacity:.9}
+.yrkal td[data-tip]:hover{outline:2px solid var(--navy);outline-offset:-1px}
+#tip{position:fixed;z-index:60;max-width:280px;background:var(--navy);color:#fff;font-size:13px;line-height:1.45;padding:8px 11px;border-radius:8px;box-shadow:0 6px 20px #0004;pointer-events:none;display:none}
 .cal.yr tr.sum td{font-size:9px}.cal.yr tr.sum td.nm{font-size:13px}.cal.yr th.rs,.cal.yr td.rs{min-width:44px;font-size:13px;color:var(--ink);background:none;font-weight:700;padding-left:6px}
 .cal.yr.fit{table-layout:fixed;width:100%;border-spacing:0}.cal.yr.fit col.cn{width:130px}.cal.yr.fit col.cr{width:46px}
 .cal.yr.fit td,.cal.yr.fit th{min-width:0;padding:0;border-radius:0}.cal.yr.fit td{height:22px;border-bottom:2px solid var(--card)}
@@ -391,10 +402,32 @@ function vJahrAlle(boss,fit){
    ${ps.map(e=>`<tr><td class="nm">${esc(e.name)}</td>${ds.map(([s,d])=>cell(s,d,e.id,M).replace('<td class="','<td class="'+m1(d))).join('')}${boss?`<td class="rs">${num(acct(e,y).rest)}</td>`:''}</tr>`).join('')}
    <tr class="sum"><td class="nm">Abwesend</td>${ds.map(sumCell).join('')}${boss?'<td></td>':''}</tr></tbody></table></div>${legend()}</div>`;
 }
+function vJahrKal(boss){
+  const M=absMap(),y=V.year,depts=[...new Set(staff().map(e=>e.dept))];
+  const ps=staff().filter(e=>!V.dept||e.dept===V.dept),n=Math.max(1,ps.length);
+  const sel=`<select data-v="yEmp" aria-label="Ansicht"><option value="**" selected>Alle – ganzes Jahr auf einen Blick</option><option value="*">Alle – mit Tageszahlen</option>${boss?staff().map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''):`<option value="">Nur ich</option>`}</select>`;
+  const dsel=`<select data-v="dept" aria-label="Abteilung"><option value="">Alle Abteilungen</option>${depts.map(d=>`<option ${V.dept===d?'selected':''}>${esc(d)}</option>`).join('')}</select>`;
+  const day=(s,d)=>{const h=hol(s),we=d.getDay()%6===0;
+    const who=we||h?[]:ps.map(e=>[e,M[s]?.[e.id]]).filter(([,r])=>r);
+    const tip=`<b>${WD[d.getDay()]}, ${fmt(s)}</b>${h?' · '+esc(h):we?' · Wochenende':''}<br>`+(we||h?'':who.length?who.map(([e,r])=>`${esc(e.name)} – ${esc(TYPES[r.type]?.l||r.type)}${r.status==='pending'?' (beantragt)':''}`).join('<br>'):'Niemand abwesend');
+    const c=who.length,cls=(we?'we':h?'hol':c?'ab':'')+(s===TODAY?' tdc':'')+(who.some(([,r])=>r.status!=='pending')?'':c?' pend':'');
+    return `<td class="${cls}" style="--o:${Math.min(1,.25+c/Math.max(3,n/2))}" data-tip="${esc(tip)}">${d.getDate()}${c?`<i>${c}</i>`:''}</td>`};
+  const month=mi=>{const first=new Date(y,mi,1),lead=(first.getDay()+6)%7,len=new Date(y,mi+1,0).getDate();const cells=[];
+    for(let i=0;i<lead;i++)cells.push('<td class="nx"></td>');
+    for(let dd=1;dd<=len;dd++){const d=new Date(y,mi,dd);cells.push(day(iso(d),d))}
+    while(cells.length%7)cells.push('<td class="nx"></td>');
+    const rows=[];for(let i=0;i<cells.length;i+=7)rows.push('<tr>'+cells.slice(i,i+7).join('')+'</tr>');
+    return `<div class="mon"><h3>${MON[mi]}</h3><table><thead><tr>${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<th>${w}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`};
+  return `<div class="card"><div class="ctrl"><h2>Jahreskalender ${y}</h2>${sel}${dsel}${yearSel()}</div>
+  <p class="mut" style="margin-top:0">Die Zahl rechts oben am Tag zeigt, wie viele${V.dept?' aus '+esc(V.dept):''} abwesend sind. Fahre mit der Maus über ein Datum, um zu sehen, wer fehlt.</p>
+  <div class="yrkal">${MON.map((_,mi)=>month(mi)).join('')}</div>
+  <div class="legend"><span class="chip" style="--c:var(--t-urlaub)">abwesend (je dunkler, desto mehr)</span><span class="chip" style="--c:repeating-linear-gradient(135deg,#2f6fed 0 3px,#2f6fed55 3px 6px)">nur beantragt</span><span class="chip" style="--c:var(--hol)">Feiertag</span><span class="chip" style="--c:var(--we)">Wochenende</span></div></div>`;
+}
 function vJahr(me){
   const boss=me.role==='boss';
   if(V.yEmp==null&&boss)V.yEmp='**';
-  if(V.yEmp==='*'||V.yEmp==='**')return vJahrAlle(boss,V.yEmp==='**');
+  if(V.yEmp==='**')return vJahrKal(boss);
+  if(V.yEmp==='*')return vJahrAlle(boss,false);
   if(!boss)V.yEmp=me.id;
   if(!S.emps[V.yEmp]||S.emps[V.yEmp].role==='boss')V.yEmp=staff()[0]?.id;
   const e=S.emps[V.yEmp];if(!e)return '<div class="card">Keine Mitarbeitenden.</div>';
@@ -462,6 +495,11 @@ document.addEventListener('click',async ev=>{
 });
 $('#tundo').addEventListener('click',()=>{const f=undoFn;$('#toast').classList.remove('on');f&&f()});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+const tipEl=()=>document.getElementById('tip')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'tip'}));
+function showTip(t,x,y){const el=tipEl();el.innerHTML=t.getAttribute('data-tip');el.style.display='block';const w=el.offsetWidth,h=el.offsetHeight;el.style.left=Math.max(6,Math.min(x+14,innerWidth-w-6))+'px';el.style.top=(y+18+h>innerHeight?y-h-10:y+18)+'px'}
+document.addEventListener('mouseover',e=>{const t=e.target.closest?.('[data-tip]');if(t)showTip(t,e.clientX,e.clientY);else if(document.getElementById('tip'))tipEl().style.display='none'});
+document.addEventListener('mousemove',e=>{const t=e.target.closest?.('[data-tip]');if(t)showTip(t,e.clientX,e.clientY)});
+document.addEventListener('touchstart',e=>{const t=e.target.closest?.('[data-tip]');if(t){const p=e.touches[0];showTip(t,p.clientX,p.clientY)}else if(document.getElementById('tip'))tipEl().style.display='none'},{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.d){D[t.dataset.d]=t.type==='checkbox'?t.checked:t.value;if(t.dataset.d==='start'&&(!D.end||D.end<D.start)){D.end=D.start;const fe=$('#fe');if(fe)fe.value=D.end}if(t.dataset.d==='bstart'&&(!D.bend||D.bend<D.bstart)){D.bend=D.bstart;const be=$('#be');if(be)be.value=D.bend}preview()}

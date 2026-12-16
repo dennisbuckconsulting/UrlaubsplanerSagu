@@ -12,7 +12,7 @@ create table if not exists public.notify_config (
 alter table public.notify_config enable row level security;
 revoke all on public.notify_config from anon, authenticated;
 insert into public.notify_config (id, url, secret)
-values (1, 'https://<projekt-ref>.supabase.co/functions/v1/notify',
+values (1, 'https://pyhmdbswbzidoxkczxng.supabase.co/functions/v1/notify',
         replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''))
 on conflict (id) do nothing;
 

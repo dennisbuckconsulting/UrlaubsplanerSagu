@@ -1,6 +1,6 @@
-// Urlaubsplaner v2 – E-Mail-Benachrichtigungen
+// Urlaubsplaner v3 – E-Mail-Benachrichtigungen
 // Aufgerufen vom Datenbank-Trigger public.notify_request_change() (pg_net) bei neuen Anträgen und Statuswechseln.
-// Versand über Resend (Secret RESEND_API_KEY) oder alternativ Brevo (Secret BREVO_API_KEY).
+// Versand über Brevo (Secret BREVO_API_KEY) oder alternativ Resend (Secret RESEND_API_KEY).
 // Optionale Secrets: MAIL_FROM ("Urlaubsplaner <urlaub@deine-firma.de>"), APP_URL.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -8,7 +8,7 @@ const TYPES: Record<string, string> = {
   urlaub: "Urlaub", sonder: "Sonderurlaub", gleit: "Überstundenabbau",
   home: "Homeoffice", schule: "Berufsschule", krank: "Krankheit",
 };
-const APP_URL = Deno.env.get("APP_URL") ?? "https://urlaubsplaner-sagustu.vercel.app/";
+const APP_URL = Deno.env.get("APP_URL") ?? "https://urlaubsplanersagu-v3.vercel.app/";
 const MAIL_FROM = Deno.env.get("MAIL_FROM") ?? "Urlaubsplaner <onboarding@resend.dev>";
 
 type Req = {

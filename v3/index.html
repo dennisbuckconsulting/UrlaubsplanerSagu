@@ -524,7 +524,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
         if(error)return msg('err',/confirm/i.test(error.message)?'Bitte zuerst den Link in der Bestätigungs-E-Mail anklicken.':'Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen.');
         V.authMsg='';session=data.session;loaded=false;render();return sbLoad()}
       if(m==='signup'){if(pw.length<8)return msg('err','Das Passwort braucht mindestens 8 Zeichen.');if(pw!==$('#ap2').value)return msg('err','Die Passwörter stimmen nicht überein.');
-        const{data,error}=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:url}});if(error)return msg('err',error.message);
+        const{data,error}=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:url}});if(error)return msg('err',/NICHT_FREIGEGEBEN|Database error/i.test(error.message)?'Diese E-Mail-Adresse ist nicht freigeschaltet. Ein Konto anlegen kann nur, wessen E-Mail-Adresse der Chef unter „Mitarbeiter“ hinterlegt hat. Bitte wende dich an deinen Chef.':error.message);
         if(data.session){session=data.session;V.authMsg='';loaded=false;render();return sbLoad()}
         V.auth='login';V.authMsg='';render();return msg('okb','Fast geschafft: Wir haben dir eine E-Mail geschickt. Klick auf den Link darin und melde dich dann hier an.')}
       if(m==='reset'){const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:url});if(error)return msg('err',error.message);

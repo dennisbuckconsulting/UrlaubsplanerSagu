@@ -8,7 +8,7 @@ const TYPES: Record<string, string> = {
   urlaub: "Urlaub", sonder: "Sonderurlaub", gleit: "Überstundenabbau",
   home: "Homeoffice", schule: "Berufsschule", krank: "Krankheit",
 };
-const APP_URL = Deno.env.get("APP_URL") ?? "https://urlaubsplanersagu-v3.vercel.app/";
+const APP_URL = Deno.env.get("APP_URL") ?? "https://urlaubsplanersagustu.vercel.app/";
 const MAIL_FROM = Deno.env.get("MAIL_FROM") ?? "Urlaubsplaner <onboarding@resend.dev>";
 
 type Req = {

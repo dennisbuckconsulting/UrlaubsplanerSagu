@@ -129,7 +129,7 @@ table{border-collapse:collapse;width:100%}
 <div id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>Rückgängig</button></div>
 <script>
 {
-const BASE=2026;
+const BASE=2027,START='2027-01-01',LAST='2036-12-31'; // Urlaubsplaner startet 2027; frühere Jahre werden nicht angezeigt
 const LANDS={BW:'Baden-Württemberg',BY:'Bayern',BE:'Berlin',BB:'Brandenburg',HB:'Bremen',HH:'Hamburg',HE:'Hessen',MV:'Mecklenburg-Vorpommern',NI:'Niedersachsen',NW:'Nordrhein-Westfalen',RP:'Rheinland-Pfalz',SL:'Saarland',SN:'Sachsen',ST:'Sachsen-Anhalt',SH:'Schleswig-Holstein',TH:'Thüringen'};
 const TYPES={urlaub:{l:'Urlaub',k:'U',c:'var(--t-urlaub)'},sonder:{l:'Sonderurlaub',k:'S',c:'var(--t-sonder)',off:1},gleit:{l:'Überstundenabbau',k:'Ü',c:'var(--t-gleit)'},home:{l:'Homeoffice',k:'H',c:'var(--t-home)',off:1},schule:{l:'Berufsschule',k:'B',c:'var(--t-schule)',off:1},krank:{l:'Krankheit',k:'K',c:'var(--t-krank)',boss:1,off:1},abwesend:{l:'Abwesend',k:'A',c:'#8a94ad',boss:1,hidden:1}};
 const ST={pending:'Offen',approved:'Genehmigt',rejected:'Abgelehnt',storno:'Storno beantragt',cancelled:'Storniert',withdrawn:'Zurückgezogen'};
@@ -152,7 +152,7 @@ const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v)
 /* ---------- Daten ---------- */
 const S={emps:{},reqs:{},set:{}};
 let db=null,demo=false,canBoss=false,loaded=false,deferred=false;
-const V={me:ls.get('up.me'),tab:null,year:new Date().getFullYear(),cal:TODAY.slice(0,7),dept:'',yEmp:null,hist:'',q:''};
+const V={me:ls.get('up.me'),tab:null,year:Math.max(BASE,new Date().getFullYear()),cal:(TODAY<START?START:TODAY).slice(0,7),dept:'',yEmp:null,hist:'',q:''};
 const D={type:'urlaub',start:'',end:'',hs:false,he:false,sub:'',note:'',emp:'',btype:'urlaub',bstart:'',bend:'',bnote:''};
 const COL={employees:'emps',requests:'reqs',settings:'set'};
 const land=()=>S.set.main?.land||'NW';
@@ -173,7 +173,7 @@ async function sbLoad(){
   const err=me.error||boss.error||e.error||r.error||s.error;if(err){loaded=true;render();const x=$('#sync');if(x)x.textContent='Supabase-Fehler: '+err.message;return false}
   myId=me.data||null;canBoss=boss.data===true;
   S.emps=Object.fromEntries(e.data.map(x=>[x.id,{...x,ent:+x.ent,carry:+x.carry}]));
-  S.reqs=Object.fromEntries(r.data.map(x=>[x.id,fromReq(x)]));
+  S.reqs=Object.fromEntries(r.data.filter(x=>x.end_date>=START).map(x=>[x.id,fromReq(x)]));
   S.set=Object.fromEntries(s.data.map(x=>[x.id,x]));
   V.me=myId||(canBoss?Object.values(S.emps).find(x=>x.role==='boss')?.id||null:null);
   loaded=true;render();return true;
@@ -254,7 +254,7 @@ const initials=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
 const avatar=e=>`<span class="av" style="--c:${DEPTC[e.dept]||'#5b6785'}">${esc(initials(e.name))}</span>`;
 const chip=t=>`<span class="chip" style="--c:${TYPES[t]?.c||'#888'}">${esc(TYPES[t]?.l||t)}</span>`;
 const pill=s=>`<span class="pill p-${esc(s)}">${esc(ST[s]||s)}</span>`;
-const yearSel=()=>`<select data-v="year" aria-label="Jahr">${Array.from({length:2036-BASE+2},(_,i)=>BASE-1+i).map(y=>`<option ${y===V.year?'selected':''}>${y}</option>`).join('')}</select>`;
+const yearSel=()=>`<select data-v="year" aria-label="Jahr">${Array.from({length:2036-BASE+1},(_,i)=>BASE+i).map(y=>`<option ${y===V.year?'selected':''}>${y}</option>`).join('')}</select>`;
 
 /* ---------- Render ---------- */
 function render(){
@@ -305,11 +305,11 @@ function kontoCard(e){
 function vKonto(me){
   const mine=Object.values(S.reqs).filter(r=>r.emp===me.id).sort((a,b)=>b.start.localeCompare(a.start));
   const colleagues=staff().filter(e=>e.id!==me.id);
-  const next=Object.entries({...holidays(+TODAY.slice(0,4)),...holidays(+TODAY.slice(0,4)+1)}).filter(([d])=>d>=TODAY).sort().slice(0,4);
+  const T0=TODAY<START?START:TODAY,next=Object.entries({...holidays(+T0.slice(0,4)),...holidays(+T0.slice(0,4)+1)}).filter(([d])=>d>=T0).sort().slice(0,4);
   return `<div class="grid"><div class="stackc">${kontoCard(me)}
   <form class="card" id="fReq"><h2>Urlaub beantragen</h2>
     <label for="ftype">Art der Abwesenheit</label><select id="ftype" data-d="type">${Object.entries(TYPES).filter(([,t])=>!t.boss&&!t.off).map(([k,t])=>`<option value="${k}" ${D.type===k?'selected':''}>${t.l}</option>`).join('')}</select>
-    <div class="row"><div><label for="fs">Von</label><input type="date" id="fs" data-d="start" value="${esc(D.start)}" required></div><div><label for="fe">Bis</label><input type="date" id="fe" data-d="end" value="${esc(D.end)}" required></div></div>
+    <div class="row"><div><label for="fs">Von</label><input type="date" min="${START}" max="${LAST}" id="fs" data-d="start" value="${esc(D.start)}" required></div><div><label for="fe">Bis</label><input type="date" min="${START}" max="${LAST}" id="fe" data-d="end" value="${esc(D.end)}" required></div></div>
     <label class="chk"><input type="checkbox" data-d="hs" ${D.hs?'checked':''}> Erster Tag nur halb</label>
     <label class="chk"><input type="checkbox" data-d="he" ${D.he?'checked':''}> Letzter Tag nur halb</label>
     <label for="fsub">Vertretung</label><select id="fsub" data-d="sub"><option value="">– keine –</option>${colleagues.map(e=>`<option value="${esc(e.id)}" ${D.sub===e.id?'selected':''}>${esc(e.name)} (${esc(e.dept)})</option>`).join('')}</select>
@@ -353,7 +353,7 @@ function vAntraege(){
   <form class="card" id="fBoss"><h2>Abwesenheit eintragen</h2><p class="mut" style="margin:0">Wird direkt als genehmigt eingetragen.</p>
    <label for="bemp">Mitarbeiter</label><select id="bemp" data-d="emp" required><option value="">– wählen –</option>${staff().map(e=>`<option value="${esc(e.id)}" ${D.emp===e.id?'selected':''}>${esc(e.name)}</option>`).join('')}</select>
    <label for="btype">Art</label><select id="btype" data-d="btype">${Object.entries(TYPES).filter(([,t])=>!t.hidden&&!t.off).map(([k,t])=>`<option value="${k}" ${D.btype===k?'selected':''}>${t.l}</option>`).join('')}</select>
-   <div class="row"><div><label for="bs">Von</label><input type="date" id="bs" data-d="bstart" value="${esc(D.bstart)}" required></div><div><label for="be">Bis</label><input type="date" id="be" data-d="bend" value="${esc(D.bend)}" required></div></div>
+   <div class="row"><div><label for="bs">Von</label><input type="date" min="${START}" max="${LAST}" id="bs" data-d="bstart" value="${esc(D.bstart)}" required></div><div><label for="be">Bis</label><input type="date" min="${START}" max="${LAST}" id="be" data-d="bend" value="${esc(D.bend)}" required></div></div>
    <label for="bn">Bemerkung</label><input id="bn" data-d="bnote" value="${esc(D.bnote)}"><div style="margin-top:14px"><button class="btn pri" type="submit">Eintragen</button></div></form></div>
   <div class="card" style="margin-top:20px"><div class="ctrl"><h2>Alle Anträge</h2><input type="search" data-v="q" value="${esc(V.q)}" placeholder="Name suchen" style="width:200px" aria-label="Name suchen">
    <select data-v="hist" aria-label="Status"><option value="">Alle Status</option>${Object.entries(ST).map(([k,l])=>`<option value="${k}" ${V.hist===k?'selected':''}>${l}</option>`).join('')}</select><button class="btn sm" data-act="csv">CSV kopieren</button></div>
@@ -476,8 +476,8 @@ document.addEventListener('click',async ev=>{
   const act=t.dataset.act,r=S.reqs[t.dataset.id];
   if(act==='logout'){if(sb){await sb.auth.signOut();session=null;V.tab=null;return sbLoad()}V.me=null;ls.set('up.me','');render()}
   else if(act==='reload'){loaded=false;render();sbLoad()}
-  else if(act==='mprev'||act==='mnext'){const[y,m]=V.cal.split('-').map(Number);const d=new Date(y,m-1+(act==='mnext'?1:-1),1);V.cal=iso(d).slice(0,7);render()}
-  else if(act==='mtoday'){V.cal=TODAY.slice(0,7);render()}
+  else if(act==='mprev'||act==='mnext'){const[y,m]=V.cal.split('-').map(Number);const d=new Date(y,m-1+(act==='mnext'?1:-1),1),c=iso(d).slice(0,7);V.cal=c<START.slice(0,7)?START.slice(0,7):c>LAST.slice(0,7)?LAST.slice(0,7):c;render()}
+  else if(act==='mtoday'){V.cal=(TODAY<START?START:TODAY).slice(0,7);render()}
   else if(act==='approve'&&r)setStatus(r,r.status==='storno'?'cancelled':'approved');
   else if(act==='reject'&&r)modal(`<h2>${r.status==='storno'?'Stornierung ablehnen':'Antrag ablehnen'}</h2><p>${esc(nm(r.emp))} · ${esc(TYPES[r.type]?.l)} · ${esc(range(r))}</p><label for="mr">Begründung für ${esc(nm(r.emp))}</label><textarea id="mr" placeholder="z. B. Projektabschluss in dieser Woche"></textarea><div class="acts" style="margin-top:14px"><button class="btn no" data-act="mok">Ablehnen</button><button class="btn" data-act="mcancel">Abbrechen</button></div>`,
     ()=>{const why=$('#mr').value.trim();r.status==='storno'?setStatus(r,'approved','Stornierung abgelehnt'+(why?': '+why:'')):setStatus(r,'rejected',why)});
@@ -540,12 +540,13 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
     canBoss=true;closeModal();V.me=V.pendingBoss;ls.set('up.me',V.me);V.tab=null;render();return}
   if(f.id==='fReq'){const me=S.emps[V.me];
     if(!D.start||!D.end||D.end<D.start)return toast('Bitte einen gültigen Zeitraum wählen');
+    if(D.start<START||D.end>LAST)return toast('Der Urlaubsplaner gilt ab 01.01.2027 – bitte einen Zeitraum ab 2027 wählen');
     const r={id:uid(),emp:me.id,type:D.type,start:D.start,end:D.end,halfStart:!!D.hs,halfEnd:!!D.he,sub:D.sub,note:D.note.trim(),status:'pending',created:new Date().toISOString()};
     const n=days(r);if(!n)return toast('Im Zeitraum liegen keine Arbeitstage');
     if(r.type==='urlaub'){const y=+r.start.slice(0,4);if(acct(me,y).free-days(r,y)<0)return toast('Nicht genug Resturlaub für diesen Zeitraum')}
     document.activeElement?.blur();
     if(await put('requests',r)){Object.assign(D,{start:'',end:'',hs:false,he:false,sub:'',note:''});toast('Antrag eingereicht – der Chef wird per E-Mail benachrichtigt');render()}}
-  if(f.id==='fBoss'){if(!D.emp||!D.bstart||!D.bend||D.bend<D.bstart)return toast('Bitte Mitarbeiter und Zeitraum angeben');
+  if(f.id==='fBoss'){if(!D.emp||!D.bstart||!D.bend||D.bend<D.bstart)return toast('Bitte Mitarbeiter und Zeitraum angeben');if(D.bstart<START||D.bend>LAST)return toast('Der Urlaubsplaner gilt ab 01.01.2027 – bitte einen Zeitraum ab 2027 wählen');
     const r={id:uid(),emp:D.emp,type:D.btype,start:D.bstart,end:D.bend,halfStart:false,halfEnd:false,sub:'',note:D.bnote.trim(),status:'approved',created:new Date().toISOString(),decided:new Date().toISOString(),by:V.me};
     document.activeElement?.blur();
     if(await put('requests',r)){Object.assign(D,{bstart:'',bend:'',bnote:''});toast(TYPES[r.type].l+' für '+nm(r.emp)+' eingetragen');render()}}
@@ -564,6 +565,7 @@ function seedDemo(){
    ['e07','urlaub','2026-10-12','2026-10-16','approved'],['e07','urlaub','2027-03-29','2027-04-09','pending','Osterferien'],['e08','urlaub','2026-06-08','2026-06-19','approved'],['e08','urlaub','2026-12-14','2026-12-15','rejected','','','','Jahresabschluss – bitte nach dem 18.12.'],
    ['e09','urlaub','2026-12-07','2026-12-11','approved'],['e09','urlaub','2027-01-25','2027-01-29','storno','Reise fällt aus'],['e10','urlaub','2026-08-17','2026-08-28','approved'],['e10','schule','2026-12-09','2026-12-10','approved','Blockunterricht']];
   R.forEach(([emp,type,start,end,status,note,half,sub,reply],i)=>{const id='r'+pad(i+1);S.reqs[id]={id,emp,type,start,end,status,note:note||'',halfStart:!!half,halfEnd:false,sub:sub||'',reply:reply||'',created:'2026-11-'+pad(2+i)+'T09:00:00.000Z'}});
+  for(const k in S.reqs)if(S.reqs[k].end<START)delete S.reqs[k];
   S.set.main={id:'main',land:'NW'};render();
 }
 function startDemo(){if(loaded)return;demo=true;canBoss=true;loaded=true;seedDemo()}
